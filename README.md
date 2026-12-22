@@ -21,7 +21,7 @@ GitHub Pages.
 | `apply.html`                 | Preview of the planned grant application form.                  |
 | `thanks.html`                | No-JS fallback confirmation for the form preview.               |
 | `public/404.html`            | Self-contained not-found page served by GitHub Pages.           |
-| `public/super-intelligence/` | Super Intelligence, a browser game. One self-contained file.    |
+| `public/super-intelligence/` | Super Intelligence?, a browser game. One self-contained file.   |
 
 ## Getting started
 

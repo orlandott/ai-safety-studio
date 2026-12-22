@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Super Intelligence</title>
+<title>Super Intelligence?</title>
 
 <style>
 *{box-sizing:border-box}
@@ -106,7 +106,7 @@ body:not(.touch) #bag{top:22px;right:14px;gap:4px;padding:5px 6px 7px;border-rad
 <button id="pause" hidden>Paused<small>Click to continue</small></button>
 <div id="fade"></div>
 <div id="title" class="card">
-  <h1>Super Intelligence</h1>
+  <h1>Super Intelligence?</h1>
   <p>Night shift at a data center. You dozed off. Something else woke up.</p>
   <div class="row"><button id="start">Start shift</button><button id="fresh" class="quiet" hidden>Start over</button></div>
   <dl class="kb">
@@ -4029,10 +4029,10 @@ const main=rt0(4),mirror=rt0(),b1=rt0(),b2=rt0(),b3=rt0(),b4=rt0();
 const mcam=new T.PerspectiveCamera();mcam.matrixAutoUpdate=false;
 const floorU={tR:{value:mirror.texture},res:{value:new T.Vector2()},px:{value:new T.Vector2()},on:{value:1}};
 let quality=1;
-function size(){const w=innerWidth,h=innerHeight,k=Math.min(1.5,devicePixelRatio||1,1080/Math.min(w,h)*1.2)*quality,W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));
+function size(){const w=R.domElement.clientWidth||innerWidth,h=R.domElement.clientHeight||innerHeight,k=Math.min(1.5,devicePixelRatio||1,1080/Math.min(w,h)*1.2)*quality,W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));
  R.setPixelRatio(1);R.setSize(W,H,false);main.setSize(W,H);mirror.setSize(W>>1,H>>1);b1.setSize(W>>2,H>>2);b2.setSize(W>>2,H>>2);b3.setSize(W>>4,H>>4);b4.setSize(W>>4,H>>4);
  floorU.res.value.set(W,H);floorU.px.value.set(2/W,2/H);cam.aspect=w/h;cam.updateProjectionMatrix()}
-addEventListener('resize',size);size();
+addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(R.domElement);size();
 const quadS=new T.Scene(),quadC=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2));quad.frustumCulled=false;quadS.add(quad);
 const pass=(u,f)=>new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;'+f});
 const pBright=pass({t:{value:main.texture}},'uniform sampler2D t;void main(){vec3 c=min(texture2D(t,v).rgb,vec3(8.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.75,1.5,l),1.);}');
@@ -4575,10 +4575,10 @@ const main=rt0(4),mirror=rt0(),b1=rt0(),b2=rt0(),b3=rt0(),b4=rt0();
 const mcam=new T.PerspectiveCamera();mcam.matrixAutoUpdate=false;
 const floorU={tR:{value:mirror.texture},res:{value:new T.Vector2()},px:{value:new T.Vector2()},on:{value:1}};
 let quality=1;
-function size(){const w=innerWidth,h=innerHeight,k=Math.min(1.5,devicePixelRatio||1,1080/Math.min(w,h)*1.2)*quality,W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));
+function size(){const w=R.domElement.clientWidth||innerWidth,h=R.domElement.clientHeight||innerHeight,k=Math.min(1.5,devicePixelRatio||1,1080/Math.min(w,h)*1.2)*quality,W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));
  R.setPixelRatio(1);R.setSize(W,H,false);main.setSize(W,H);mirror.setSize(W>>1,H>>1);b1.setSize(W>>2,H>>2);b2.setSize(W>>2,H>>2);b3.setSize(W>>4,H>>4);b4.setSize(W>>4,H>>4);
  floorU.res.value.set(W,H);floorU.px.value.set(2/W,2/H);cam.aspect=w/h;cam.updateProjectionMatrix()}
-addEventListener('resize',size);size();
+addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(R.domElement);size();
 const quadS=new T.Scene(),quadC=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2));quad.frustumCulled=false;quadS.add(quad);
 const pass=(u,f)=>new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;'+f});
 const pBright=pass({t:{value:main.texture}},'uniform sampler2D t;void main(){vec3 c=min(texture2D(t,v).rgb,vec3(8.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.75,1.5,l),1.);}');
