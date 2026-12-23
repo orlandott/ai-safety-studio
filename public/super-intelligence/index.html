@@ -5129,7 +5129,7 @@ function loadHero(){new T.GLTFLoader().parse(Uint8Array.from(atob(HERO),q=>q.cha
  const lamp=new T.Group();box(lamp,.085,.06,.05,dark);box(lamp,.06,.04,.02,glow(0xfff6cf),0,0,.026);halo(lamp,0xffedb0,.45,0,0,.05,.6);at(lamp,'Head',V(0,.215,.115),V(1,0,0),UP,V(0,0,1));
  s.position.z=-.05;for(const o of[me.body,me.ll,me.rl])o.visible=false;me.g.add(s);
  const mix=new T.AnimationMixer(s),act={};for(const c of g.animations){const a=act[c.name]=mix.clipAction(c);a.play();a.setEffectiveWeight(c.name=='Idle_Loop'?1:0);if(/Attack|Roll|Death|Hit|Exit/.test(c.name)){a.setLoop(T.LoopOnce);a.clampWhenFinished=true;a.paused=true}}
- H={mix,act,bone,q0,w:{Idle_Loop:1},one:null,guard:0,hold:0}},e=>console.warn('hero model',e))}
+ const hq={HandL:bone.HandL.quaternion.clone(),HandR:bone.HandR.quaternion.clone()};H={hq,lap:0,mix,act,bone,q0,w:{Idle_Loop:1},one:null,guard:0,hold:0}},e=>console.warn('hero model',e))}
 function once(n,from,speed,to){if(!H)return;H.one={n,t:from,speed,to};H.w[n]=Math.max(H.w[n]||0,.35)}
 const ct2=V(),qa=new T.Quaternion(),qb=new T.Quaternion(),ma=new T.Matrix4(),mb=new T.Matrix4();
 function aim(k,arm,back,w){if(w<.01)return;const b=H.bone[k],sx=k.endsWith('L')?1:-1,a=V(...arm).normalize(),n=V(...back),X=V(sx,0,0);n.addScaledVector(a,-n.dot(a)).normalize();
@@ -5139,9 +5139,11 @@ function animate(dt){lampTick(dt);const o=H.one,play=mode=='play',m=play?P.movin
  let sum=0;for(const n in H.act){const k=H.one?22:11;H.w[n]=(H.w[n]||0)+((want[n]||0)-(H.w[n]||0))*Math.min(1,dt*k);if(H.w[n]<.004)H.w[n]=0;sum+=H.w[n]}
  for(const n in H.act){const a=H.act[n];a.setEffectiveWeight(H.w[n]/(sum||1));if(H.one&&n==o.n)a.time=Math.min(o.t,a.getClip().duration-.01)}
  H.act.Jog_Fwd_Loop.timeScale=1.35;H.act.Sprint_Loop.timeScale=.95;H.act.Walk_Loop.timeScale=P.shield?1.5:1.1;H.mix.update(dt);if(P.doze>.01)for(const[k,a]of[['Chest',.2],['Neck',.35],['Head',.4]]){const b=H.bone[k];me.g.updateMatrixWorld(true);qa.setFromAxisAngle(ct2.set(Math.cos(P.f),0,-Math.sin(P.f)),a*P.doze+Math.sin(time*1.6)*.015);b.parent.getWorldQuaternion(qb);b.quaternion.premultiply(qb).premultiply(qa).premultiply(qb.invert())}
- H.guard+=((P.shield&&play?1:0)-H.guard)*Math.min(1,dt*16);me.shield.visible=armed&&!P.hold&&H.guard>.25;me.back.visible=armed&&!P.hold&&H.guard<=.25;H.hold+=((P.hold?1:0)-H.hold)*Math.min(1,dt*12);
+ lap(dt);H.guard+=((P.shield&&play?1:0)-H.guard)*Math.min(1,dt*16);me.shield.visible=armed&&!P.hold&&H.guard>.25;me.back.visible=armed&&!P.hold&&H.guard<=.25;H.hold+=((P.hold?1:0)-H.hold)*Math.min(1,dt*12);
  if(H.guard>.01||H.hold>.01){me.g.updateMatrixWorld(true);aim('UpperArmL',[.25,-.35,.9],[.6,.6,0],H.guard);aim('LowerArmL',[-.9,.35,.3],[.25,0,1],H.guard);
   aim('UpperArmL',[.35,1,.1],[1,0,0],H.hold);aim('LowerArmL',[-.3,1,.1],[1,0,0],H.hold);aim('UpperArmR',[-.35,1,.1],[-1,0,0],H.hold);aim('LowerArmR',[.3,1,.1],[-1,0,0],H.hold)}}
+function lap(dt){H.lap+=((P.sit?1:0)-H.lap)*(P.sit?1:Math.min(1,dt*7));const w=H.lap;if(w<.01)return;me.g.updateMatrixWorld(true);
+ for(const[s,k]of[['L',1],['R',-1]]){aim('UpperArm'+s,[.3*k,-.92,.18],[k,0,0],w);aim('LowerArm'+s,[-.1*k,-.22,.9],[0,1,.2],w);H.bone['Hand'+s].quaternion.slerp(H.hq['Hand'+s],w)}}
 let mv=0;
 function pose(dt){const g=me.g,b=me.body;g.position.copy(P.p);g.rotation.y=P.f;g.visible=mode!='crawl'&&mode!='title'&&!(P.inv>0&&P.roll<=0&&time*14%2<1&&mode=='play');me.tool.visible=me.shield.visible=armed&&!P.hold;
  const play=mode=='play';mv+=((play?P.moving||0:0)-mv)*Math.min(1,dt*11);const m=mv;P.walk+=dt*10.5*m;const S=Math.sin(P.walk),C=Math.cos(P.walk),br=Math.sin(time*2)*(1-m);
