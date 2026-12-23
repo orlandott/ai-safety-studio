@@ -4233,9 +4233,183 @@ box(scene,.7,.3,.36,L(0x2f63b8,{roughness:.35}),-13.2,.205,-29.3);box(scene,.36,
 const keyhole={x:69,z:-18.7};box(scene,.7,.9,.1,dark,69,1.35,-18.45);box(scene,.6,.8,.04,L(0xf2c14e,{metalness:.8,roughness:.3}),69,1.35,-18.39);box(scene,.09,.24,.03,dark,69,1.3,-18.36);cyl(scene,.09,.09,.03,20,dark,69,1.43,-18.36).rotation.x=Math.PI/2;const cover=keep(new T.Group());box(cover,.52,.72,.03,steel);for(const a of[-.21,.21])for(const b of[-.31,.31])cyl(cover,.025,.025,.02,8,dark,a,b,.02).rotation.x=Math.PI/2;cover.position.set(69,1.35,-18.33);scene.add(cover);box(scene,.3,1.35,.5,dark,69,.67,-18.7);
 
 /* ---------- characters ---------- */
-function cableMesh(){const g=new T.Group();cyl(g,.022,.022,.28,10,dark,0,.07,0);cyl(g,.024,.027,.53,10,orange,0,.46,0);box(g,.26,.14,.1,steel,.05,.76,0);box(g,.08,.2,.1,steel,.2,.84,0);return g}
-function toolMesh(){const g=new T.Group();box(g,.05,.2,.045,dark,.02,-.02,0);box(g,.4,.1,.1,L(0xe3e9e3,{roughness:.25}),.13,.11,0);box(g,.2,.05,.12,orange,.08,.11,0);const c=cyl(g,.045,.055,.1,12,dark,.36,.11,0);c.rotation.z=Math.PI/2;box(g,.02,.06,.06,glow(0xff2f92),.42,.11,0);return g}
-function shieldMesh(){const g=new T.Group();box(g,.62,.85,.07,L(0x35505a));for(let i=0;i<4;i++)box(g,.5,.09,.03,L(i%2?0x62f0c0:0x9fb0b4),0,.27-i*.18,.045);return g}
+/* ---------- what she carries: rack panel, tool, label applicator, key, badge. Both levels use this ---------- */
+const {shieldMesh,armPanel,backPanel,breakerMesh,hipTool,taggerMesh,keyMesh,badgeMesh,wearStraps,fitPanel,PIC}=(()=>{
+let seed=7;const R1=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*R1();
+// one drawing makes three pictures that line up: colour, roughness with metal, and height
+const maps=(w,h,draw)=>{const o=[0,1,2].map(ch=>{seed=7;const t=tex(w,h,(g,w,h)=>draw(g,w,h,ch));if(ch)t.encoding=T.LinearEncoding;return t});return{map:o[0],roughnessMap:o[1],metalnessMap:o[1],bumpMap:o[2]}};
+const ink=(ch,rgb,rough,metal,height,a=1)=>ch==0?`rgba(${rgb},${a})`:ch==1?`rgba(0,${rough*255|0},${metal*255|0},${a})`:`rgba(${height},${height},${height},${a})`;
+const speck=(g,x,y,w,h,n,q,c)=>{g.fillStyle=c;for(let i=0;i<n;i++){const s=rr(q*.4,q);g.fillRect(x+R1()*(w-s),y+R1()*(h-s),s,s)}};
+const blot=(g,x,y,r,c)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c);q.addColorStop(1,c.replace(/[\d.]+\)$/,'0)'));g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
+const scratch=(g,x,y,len,w,c,a=rr(0,6.3))=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);const k=rr(-.25,.25);g.quadraticCurveTo(x+Math.cos(a)*len/2+Math.sin(a)*len*k*.3,y+Math.sin(a)*len/2-Math.cos(a)*len*k*.3,x+Math.cos(a)*len,y+Math.sin(a)*len);g.stroke()};
+
+/* sixteen small swatches on one sheet, so each item is a single draw */
+const STEEL=0,BLACK=1,RUBBER=2,FIBRE=3,WHITE=4,GREY=5,WEB=6,ROLL=7,SCREEN=8,LABEL=9,STICKER=10,EDGE=11,NICKEL=12,REDP=13;
+const base=[['142,142,137',.58,.45],['52,54,56',.58,.2],['27,28,29',.92,0],['140,108,54',.55,0],['176,174,163',.52,0],['58,62,65',.6,0],['36,37,38',.95,0],['206,202,190',.85,0],['30,40,38',.18,0],['214,208,188',.8,0],['190,176,120',.6,0],['150,150,145',.5,.5],['172,172,167',.32,.8],['108,40,34',.4,0],['0,0,0',1,0],['0,0,0',1,0]];
+let M;const mat=()=>M??=new T.MeshStandardMaterial({...maps(256,256,(g,w,h,ch)=>{for(let i=0;i<16;i++){const x=i%4*64,y=(i>>2)*64,[c,r,m]=base[i],I=(rgb,rough,metal,height,a)=>ink(ch,rgb,rough,metal,height,a);
+ g.save();g.beginPath();g.rect(x,y,64,64);g.clip();g.fillStyle=I(c,r,m,128);g.fillRect(x,y,64,64);
+ if(i==STEEL||i==EDGE||i==NICKEL){const n=i==NICKEL?.5:1;for(let k=0;k<9;k++)blot(g,x+rr(0,64),y+rr(0,64),rr(6,20),I('52,46,40',.7,.8,120,.34*n));for(let k=0;k<70;k++)scratch(g,x+rr(-5,64),y+rr(0,64),rr(4,30),rr(.15,.5),R1()<.6?I('214,214,208',.28,.8,140,rr(.15,.5)):I('40,38,36',.7,.8,96,rr(.15,.5)),rr(-.5,.5));
+  for(let k=0;k<(i==STEEL?46:8);k++)blot(g,x+rr(2,62),y+rr(2,62),rr(.6,2.4),I('88,52,30',.9,.2,104,rr(.3,.8)*n));for(let k=0;k<26*n;k++){const a=x+rr(3,60),b=y+rr(3,60);g.fillStyle=I('58,56,53',.6,.9,70,.6);g.beginPath();g.ellipse(a,b,rr(.4,1.6),rr(.3,.9),rr(0,3),0,7);g.fill()}}
+ if(i==BLACK||i==FIBRE||i==WHITE||i==GREY||i==REDP){const lite={1:'150,150,146',3:'196,170,108',4:'222,220,212',5:'118,122,124',13:'160,96,88'}[i],soil={1:'14,14,14',3:'52,38,20',4:'70,64,52',5:'20,22,23',13:'36,14,12'}[i];
+  speck(g,x,y,64,64,1500,.5,I(soil,r+.15,0,122,.16));for(let k=0;k<11;k++)blot(g,x+rr(0,64),y+rr(0,64),rr(5,19),I(soil,.85,0,126,rr(.1,.34)));
+  if(i==FIBRE)for(let k=0;k<90;k++){g.fillStyle=I(R1()<.5?lite:soil,r+.1,0,R1()<.5?134:118,.2);g.fillRect(x+rr(0,64),y,rr(.2,.7),64)}
+  for(let k=0;k<(i==WHITE||i==GREY?26:44);k++)scratch(g,x+rr(0,64),y+rr(0,64),rr(2,15),rr(.12,.45),R1()<.55?I(lite,r+.1,i==BLACK?.9:0,100,rr(.25,.7)):I(soil,.9,0,104,rr(.2,.6)))}
+ if(i==RUBBER){for(let a=0;a<64;a+=2.2)for(let b=0;b<64;b+=2.2){g.fillStyle=I('40,41,42',.85,0,188,.85);g.fillRect(x+a+(b/2.2%2)*1.1,y+b,1.3,1.3)}for(let k=0;k<12;k++)blot(g,x+rr(0,64),y+rr(0,64),rr(4,15),I('92,84,72',.98,0,150,rr(.08,.26)))}
+ if(i==WEB){for(let b=0;b<64;b+=1.6){g.fillStyle=I(b%3.2<1.6?'52,53,53':'26,27,27',.95,0,b%3.2<1.6?168:92,.8);g.fillRect(x,y+b,64,1)}g.fillStyle=I('78,76,70',.95,0,150,.7);for(let b=1;b<64;b+=3.4)for(const a of[7,56])g.fillRect(x+a,y+b,.8,2);for(let k=0;k<9;k++)blot(g,x+rr(0,64),y+rr(0,64),rr(5,16),I('96,86,70',.98,0,140,rr(.1,.3)))}
+ if(i==ROLL){for(let q=31;q>8;q-=.7){g.strokeStyle=I(R1()<.5?'182,177,164':'222,218,207',.85,0,R1()<.5?116:140,.8);g.lineWidth=.35;g.beginPath();g.arc(x+32,y+32,q,0,7);g.stroke()}g.fillStyle=I('134,104,72',.9,0,110);g.beginPath();g.arc(x+32,y+32,12,0,7);g.fill();g.fillStyle=I('34,36,38',.6,0,60);g.beginPath();g.arc(x+32,y+32,8.5,0,7);g.fill()}
+ if(i==SCREEN){g.fillStyle=I('20,22,23',.5,0,150);g.fillRect(x,y,64,64);g.fillStyle=I('118,136,122',.16,0,100);g.fillRect(x+6,y+8,52,48);if(ch==0){g.fillStyle='rgba(28,40,34,.92)';g.font='700 9px monospace';g.fillText('BAY 02',x+10,y+19);g.font='6px monospace';g.fillText('LABEL READY',x+10,y+27);for(let k=0;k<22;k++)g.fillRect(x+10+k*2,y+32,rr(.5,1.5),13);g.fillRect(x+10,y+49,30,2.4)}blot(g,x+44,y+20,13,I('190,200,190',.5,0,100,.2))}
+ if(i==LABEL){speck(g,x,y,64,64,500,.6,I('150,138,110',.85,0,120,.2));for(const[a,b]of[[8,58],[60,10],[50,60]])blot(g,x+a,y+b,14,I('110,88,58',.9,0,124,.32));if(ch==0){g.strokeStyle='rgba(90,40,34,.8)';g.lineWidth=.9;g.strokeRect(x+5,y+5,54,54);g.fillStyle='rgba(28,30,46,.93)';g.textAlign='center';g.font='700 17px "Segoe Print","Comic Sans MS",cursive,sans-serif';g.fillText('CORE',x+32,y+27);g.font='600 10px "Segoe Print","Comic Sans MS",cursive,sans-serif';g.fillText('pause',x+32,y+40);g.fillText('switch',x+32,y+51);g.textAlign='left'}}
+ if(i==STICKER&&ch==0){g.fillStyle='#24282a';g.fillRect(x+3,y+3,58,13);g.fillStyle='#cfc49a';g.font='700 9px sans-serif';g.fillText('CAUTION',x+9,y+13);g.fillStyle='#2b2f30';for(let k=0;k<5;k++)g.fillRect(x+6,y+22+k*5,rr(26,50),1.7);for(let k=0;k<20;k++)g.fillRect(x+6+k*2.4,y+48,rr(.5,1.7),10)}
+ g.restore()}}),roughness:1,metalness:1,bumpScale:.0022,envMapIntensity:.7});
+
+/* geometry helpers */
+// soft normals within a surface, crisp ones across real edges
+function crease(P,U,lim=.72){const n=P.length/9,F=[],at=new Map(),a=V(),b=V(),c=V(),N=new Float32Array(P.length),key=i=>((P[i]*1e5|0)+','+(P[i+1]*1e5|0)+','+(P[i+2]*1e5|0));for(let t=0;t<n;t++){a.fromArray(P,t*9);b.fromArray(P,t*9+3).sub(a);c.fromArray(P,t*9+6).sub(a);F.push(b.clone().cross(c));for(let k=0;k<3;k++){const q=key(t*9+k*3);at.has(q)||at.set(q,[]);at.get(q).push(t)}}
+ const D=F.map(f=>f.clone().normalize());for(let t=0;t<n;t++)for(let k=0;k<3;k++){a.set(0,0,0);for(const o of at.get(key(t*9+k*3)))if(D[o].dot(D[t])>lim)a.add(F[o]);a.normalize().toArray(N,t*9+k*3)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U||new Float32Array(n*6),2));return g}
+// a closed skin over a row of loops with the same number of points
+function loft(rings,lim){const P=[],tri=(...q)=>q.forEach(v=>P.push(v.x,v.y,v.z)),n=rings[0].length;for(let i=0;i<rings.length-1;i++)for(let k=0;k<n;k++){const a=rings[i][k],b=rings[i][(k+1)%n],c=rings[i+1][(k+1)%n],d=rings[i+1][k];tri(a,b,c);tri(a,c,d)}
+ for(const[r,flip]of[[rings[0],1],[rings.at(-1),0]]){const m=r.reduce((s,v)=>s.add(v),V()).divideScalar(n);for(let k=0;k<n;k++)flip?tri(m,r[(k+1)%n],r[k]):tri(m,r[k],r[(k+1)%n])}
+ return crease(P,null,lim)}
+// rounded rectangle, half sizes a and b, corner radius r
+const rect=(a,b,r,n=3)=>{const o=[];for(const[sa,sb,s]of[[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]])for(let i=0;i<=n;i++){const t=(s+i/n)*Math.PI/2;o.push([sa*(a-r)+Math.cos(t)*r,sb*(b-r)+Math.sin(t)*r])}return o};
+// stations along x: [x, middle y, half height, half width, corner radius], and along y: [y, middle x, half x, half z, radius]
+const alongX=(st,lim,n)=>loft(st.map(([x,y,h,w,r])=>rect(h,w,r,n).map(([a,b])=>V(x,y+a,b))),lim),alongY=(st,lim,n)=>loft(st.map(([y,x,h,w,r])=>rect(w,h,r,n).map(([b,a])=>V(x+a,y,b))),lim);
+// put a swatch on a shape: flat from the side each face looks to, or (fit) by the shape's own coordinates
+function dress(geo,cell,size=.3,fit){const g=geo.index?geo.toNonIndexed():geo,p=g.attributes.position,uv=g.attributes.uv,x0=cell%4,y0=3-(cell>>2);g.computeBoundingBox();const b=g.boundingBox,e=b.getSize(V()),q=Math.max(size,e.x,e.y,e.z),n=V(),A=V(),B=V();
+ for(let i=0;i<p.count;i+=3){A.fromBufferAttribute(p,i+1).sub(n.fromBufferAttribute(p,i));B.fromBufferAttribute(p,i+2).sub(n);n.crossVectors(A,B);const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);for(let k=i;k<i+3;k++){let u,v;if(fit){u=uv.getX(k);v=uv.getY(k)}else{const X=(p.getX(k)-b.min.x)/q,Y=(p.getY(k)-b.min.y)/q,Z=(p.getZ(k)-b.min.z)/q;[u,v]=ax>=ay&&ax>=az?[Z,Y]:ay>=az?[X,Z]:[X,Y]}
+  uv.setXY(k,(x0+.03+.94*u)/4,(y0+.03+.94*v)/4)}}return g}
+const add=(g,geo,cell,x=0,y=0,z=0,rx=0,ry=0,rz=0,size,fit)=>{const m=new T.Mesh(dress(geo,cell,size,fit),mat());m.position.set(x,y,z);m.rotation.set(rx,ry,rz);g.add(m);return m};
+const slab=(w,h,d,r=Math.min(w,h,d)*.2)=>alongX([[-w/2,0,h/2-r,d/2-r,.0004],[-w/2+r,0,h/2,d/2,r],[w/2-r,0,h/2,d/2,r],[w/2,0,h/2-r,d/2-r,.0004]],.6,2);
+const rod=(r,h,n=16,r2=r)=>new T.CylinderGeometry(r2,r,h,n);
+const done=g=>{shade(g);bake(g);return g};
+
+/* the rack door: thin perforated steel with folded edges, .62 by .85 as before */
+let sheetM,sheetG;
+const sheetMat=()=>sheetM??=new T.MeshStandardMaterial({...maps(248,340,(g,w,h,ch)=>{const I=(...a)=>ink(ch,...a),bare=(a,b)=>I('176,174,166',.4,.65,96,rr(a,b));
+ g.fillStyle=I('88,94,96',.62,.1,128);g.fillRect(0,0,w,h);for(let i=0;i<26;i++)blot(g,rr(0,w),rr(0,h),rr(20,80),I(R1()<.5?'52,56,58':'118,122,120',rr(.45,.85),.1,128,rr(.12,.32)));speck(g,0,0,w,h,9000,.7,I('24,26,27',.75,.2,118,.16));speck(g,0,0,w,h,5000,.6,I('128,132,130',.5,.3,138,.1));
+ // dust and grime low down
+ {const q=g.createLinearGradient(0,h*.62,0,h);q.addColorStop(0,I('96,88,74',.95,0,128,0));q.addColorStop(1,I('96,88,74',.95,0,128,.34));g.fillStyle=q;g.fillRect(0,0,w,h)}
+ // folds and seams
+ g.strokeStyle=I('22,24,25',.8,.1,60,.75);g.lineWidth=1.2;g.strokeRect(20.5,20.5,w-41,h-41);g.strokeStyle=I('112,117,117',.45,.4,170,.5);g.lineWidth=.6;g.strokeRect(21.8,21.8,w-43.6,h-43.6);
+ // scratches through the paint
+ for(let i=0;i<150;i++)scratch(g,rr(0,w),rr(0,h),rr(3,34),rr(.2,.7),R1()<.65?bare(.35,.9):I('20,22,23',.8,.1,100,.5));for(const[x,y,a]of[[60,96,.5],[158,214,-.7],[92,250,.35],[184,74,2.2]])for(let k=0;k<7;k++)scratch(g,x+rr(-7,7),y+rr(-7,7),rr(26,70),rr(.4,1.2),bare(.5,.95),a+rr(-.07,.07));
+ for(const[x,y]of[[172,90],[60,218],[144,282],[40,38]])for(let k=0;k<26;k++){g.fillStyle=k%3?bare(.5,.9):I('92,56,34',.92,.1,90,.7);g.beginPath();g.ellipse(x+rr(-9,9),y+rr(-9,9),rr(.4,2.6),rr(.3,1.4),rr(0,3),0,7);g.fill()}
+ // paint worn off along the edges
+ for(let i=0;i<520;i++){const s=R1()*2*(w+h),q=rr(0,1)**3*7,l=rr(1,9),t=rr(.5,2);let x,y,v=0;if(s<w)[x,y]=[s,q];else if(s<2*w)[x,y]=[s-w,h-q];else if(s<2*w+h)[x,y,v]=[q,s-2*w,1];else[x,y,v]=[w-q,s-2*w-h,1];g.fillStyle=R1()<.8?bare(.35,.95):I('94,58,36',.95,.1,100,.6);v?g.fillRect(x-t/2,y,t,l):g.fillRect(x,y-t/2,l,t)}
+ // plain band in the middle: old asset label and rack number
+ g.fillStyle=I('168,165,150',.7,0,150);g.fillRect(30,157,44,24);if(ch==0){g.fillStyle='#2c3032';g.font='700 9px sans-serif';g.fillText('R14 U22',33,167);for(let k=0;k<19;k++)g.fillRect(33+k*2,170,rr(.4,1.5),8);blot(g,70,178,16,'rgba(70,58,42,.55)')}scratch(g,28,176,40,1,bare(.8,.9),-.3);
+ // status lights, off, one still faintly on
+ g.fillStyle=I('20,22,23',.5,0,90);g.fillRect(98,7,52,6.5);for(let k=0;k<7;k++){g.fillStyle=k==4?I('96,150,112',.3,0,170):I('48,60,54',.25,0,170);g.beginPath();g.arc(102.5+k*7.2,10.2,1.5,0,7);g.fill()}
+ // the holes
+ for(const[y0,y1]of[[29,147],[193,312]]){let r=0;for(let y=y0;y<y1;y+=6.6,r++)for(let x=29+(r%2)*3.8;x<w-28;x+=7.6){g.strokeStyle=I('126,130,128',.42,.7,92,.55);g.lineWidth=.8;g.beginPath();g.arc(x,y+.35,2.75,0,7);g.stroke();g.strokeStyle=I('18,20,21',.8,.2,80,.6);g.lineWidth=.6;g.beginPath();g.arc(x,y-.35,2.8,3.3,6.1);g.stroke();
+  if(ch==0){g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.beginPath();g.arc(x,y,2.45,0,7);g.fill();g.globalCompositeOperation='source-over'}}}
+}),roughness:1,metalness:1,bumpScale:.003,alphaTest:.5,envMapIntensity:.75});
+const dents=[[.13,.19,.055,.02],[-.17,-.12,.04,.015],[.06,-.29,.075,.022],[-.2,.31,.05,.012],[.31,-.43,.1,.03],[-.31,.43,.07,.014]],dent=(x,y)=>dents.reduce((s,[a,b,q,d])=>s-d*Math.exp(-((x-a)**2+(y-b)**2)/(q*q)),0)+.004*Math.sin(x*7+y*5);
+function sheet(){if(sheetG)return sheetG;const line=(H,n)=>{const e=[[-H,-.035],[-H,.012],[-H+.0025,.024],[-H+.009,.031],[-H+.044,.031],[-H+.05,.025]],i=[];for(let k=1;k<n;k++)i.push([(-H+.05)+(2*H-.1)*k/n,.025]);return[...e,...i,...e.slice().reverse().map(([a,b])=>[-a,b])]},X=line(.31,16),Y=line(.425,22),P=[],U=[];
+ const pt=(i,j,o)=>{const[x,a]=X[i],[y,b]=Y[j],z=Math.min(a,b),s=(.031-z)*.55,ux=x-Math.sign(x)*(a<.02?s:0),uy=y-Math.sign(y)*(b<.02?s:0);return[x*(1-o*5),y*(1-o*4),z+dent(x,y)*(z>0?1:.6)-o,ux/.62+.5,uy/.85+.5]};
+ for(const[o,flip]of[[0,0],[.002,1]])for(let i=0;i<X.length-1;i++)for(let j=0;j<Y.length-1;j++){const a=pt(i,j,o),b=pt(i+1,j,o),c=pt(i+1,j+1,o),d=pt(i,j+1,o);for(const q of flip?[a,c,b,a,d,c]:[a,b,c,a,c,d]){P.push(q[0],q[1],q[2]);U.push(q[3],q[4])}}
+ return sheetG=crease(P,U,.6)}
+function panel(g){g.add(new T.Mesh(sheet(),sheetMat()));
+ // pull handle on two feet, latch, hinge pins, and two stiffeners behind
+ for(const s of[-1,1]){add(g,slab(.03,.036,.012),BLACK,s*.085+.04,0,.03);add(g,rod(.0085,.036,10),BLACK,s*.085+.04,0,.049,Math.PI/2);add(g,rod(.0055,.006,6),EDGE,s*.085+.04,.0115,.0375,Math.PI/2);add(g,slab(.034,.76,.012),GREY,s*.14,0,.012)}
+ add(g,rod(.0095,.186,14),RUBBER,.04,0,.066,0,0,Math.PI/2);add(g,slab(.024,.085,.012),BLACK,.284,.0,.036);add(g,rod(.0085,.012,12),NICKEL,.284,.02,.044,Math.PI/2);add(g,slab(.014,.045,.008),EDGE,.284,-.012,.045);
+ for(const y of[-.32,.32])add(g,rod(.0085,.075,10),EDGE,-.3125,y,.018);
+ for(const x of[-.288,.288])for(const y of[-.4,.4])add(g,rod(.0075,.005,6),EDGE,x,y,.031+dent(x,y),Math.PI/2);
+ return g}
+const shieldMesh=()=>done(panel(new T.Group()));
+// on her arm it hangs from two webbing loops
+function armPanel(){const g=panel(new T.Group());for(const x of[-.075,.085]){const m=add(g,new T.TorusGeometry(.056,.004,6,22),WEB,x,0,-.052,0,Math.PI/2,0,.1,true);m.scale.set(1,1.1,5)}return done(g)}
+function backPanel(){const g=new T.Group(),p=panel(new T.Group());p.name='panel';p.scale.setScalar(.66);g.add(p);return done(g)}
+
+/* the tool: short sledge with a prying end, fibreglass handle and rubber grip. Same length as before from the fist up */
+function breakerMesh(){const g=new T.Group();
+ const G=[[-.085,0,.018,.018,.017],[-.08,0,.029,.027,.025],[-.06,0,.03,.028,.026],[-.045,0,.0225,.0215,.02]];for(let y=-.035;y<.24;y+=.018)G.push([y,0,.0225,.021,.02],[y+.004,0,.0245,.023,.022],[y+.011,0,.0245,.023,.022],[y+.014,0,.0225,.021,.02]);G.push([.25,0,.026,.024,.023],[.262,0,.026,.024,.023],[.266,0,.02,.018,.0175]);
+ add(g,alongY(G,.6,3),RUBBER);add(g,alongY([[.262,0,.019,.0165,.016],[.45,0,.0215,.0165,.0162],[.72,0,.023,.017,.0165]],.5,4),FIBRE);
+ add(g,alongY([[.615,0,.024,.019,.018],[.62,0,.029,.0235,.022],[.695,0,.031,.025,.0235],[.7,0,.031,.025,.0235]],.6,3),RUBBER);
+ // forged head: striking face to the right, prying end to the left
+ add(g,alongX([[.154,.755,.04,.04,.016],[.149,.755,.0465,.0465,.018],[.128,.755,.049,.049,.019],[.118,.755,.043,.043,.0165],[.06,.755,.042,.042,.0125],[.038,.755,.05,.043,.01],[-.034,.755,.05,.043,.01],[-.05,.755,.036,.041,.009],[-.085,.749,.017,.044,.006],[-.112,.738,.007,.047,.003],[-.122,.731,.0022,.047,.0012]],.86,3),STEEL,0,0,0,0,0,0,.26);
+ add(g,alongY([[.79,0,.021,.015,.014],[.812,0,.02,.0145,.0135],[.815,0,.017,.012,.011]],.6,4),FIBRE);add(g,slab(.03,.004,.005),EDGE,0,.8155,0);
+ return done(g)}
+// the same tool hanging in a webbing holster: metal clip over the waistband, sleeve round the handle
+function hipTool(){const g=new T.Group(),t=breakerMesh();t.scale.setScalar(.72);g.add(t);
+ const s=.72;add(g,alongY([[.31*s,0,.027,.023,.012],[.315*s,0,.03,.026,.013],[.6*s,0,.032,.027,.013],[.605*s,0,.03,.025,.012]],.6,3),WEB);
+ for(const y of[.35,.555])add(g,alongY([[y*s-.012,0,.0335,.0285,.014],[y*s+.012,0,.0335,.0285,.014]],.6,3),BLACK);
+ add(g,slab(.05,.17,.006),WEB,0,.47,-.029);add(g,slab(.03,.02,.006),EDGE,0,.52,-.034);return done(g)}
+
+/* the tagger: an industrial label applicator with a closed hand loop, a roll of labels on top and a rubber roller in front */
+function taggerMesh(){const g=new T.Group();
+ // lower half dark, upper half off-white, a dark seam between them; the front turns down to the roller
+ add(g,alongX([[-.072,.078,.018,.036,.014],[-.064,.078,.026,.044,.014],[.13,.078,.028,.05,.014],[.158,.074,.032,.05,.014],[.178,.066,.028,.049,.014],[.186,.062,.02,.045,.012]],.7,3),GREY);
+ add(g,alongX([[-.066,.106,.004,.043,.003],[.15,.107,.004,.0505,.003]],.6,2),BLACK);
+ add(g,alongX([[-.074,.126,.012,.034,.01],[-.064,.13,.022,.043,.014],[.02,.142,.034,.05,.016],[.115,.142,.034,.052,.016],[.15,.13,.028,.052,.016],[.182,.108,.024,.05,.014],[.204,.082,.02,.047,.012],[.21,.074,.012,.042,.01]],.7,3),WHITE);
+ // hand loop: grip at the back, guard in front of the fingers, joined below
+ add(g,alongY([[-.125,.012,.016,.017,.012],[-.118,.012,.022,.021,.014],[-.03,.02,.021,.02,.014],[.03,.022,.022,.021,.014],[.062,.022,.028,.026,.014]],.6,4),RUBBER);
+ add(g,alongX([[-.012,-.128,.009,.018,.007],[-.006,-.13,.013,.021,.009],[.11,-.13,.013,.021,.009],[.138,-.122,.013,.02,.009],[.144,-.12,.009,.016,.007]],.6,3),GREY);
+ add(g,alongY([[-.128,.13,.012,.018,.009],[-.02,.14,.011,.017,.009],[.056,.15,.016,.02,.01]],.6,3),GREY);
+ add(g,alongY([[-.028,.064,.006,.013,.005],[-.022,.066,.009,.0145,.006],[.02,.071,.009,.0145,.006],[.055,.066,.008,.0135,.005]],.6,3),BLACK);
+ // label roll between two cheeks
+ for(const s of[-1,1]){add(g,rod(.083,.004,34),GREY,.075,.2,s*.037,Math.PI/2);add(g,rod(.078,.0035,34),ROLL,.075,.2,s*.0365+s*.0035,Math.PI/2,0,0,.1);add(g,rod(.016,.006,6),BLACK,.075,.2,s*.043,Math.PI/2);add(g,slab(.05,.07,.006),GREY,.075,.155,s*.0425)}
+ add(g,rod(.0785,.07,34),ROLL,.075,.2,0,Math.PI/2);
+ // small screen towards the user, three keys, screws, nose roller
+ add(g,slab(.07,.013,.074,.004),BLACK,-.034,.162,0,0,0,.42);{const q=add(g,new T.PlaneGeometry(.058,.05),SCREEN,-.037,.1695,0,0,0,0,.1,true);q.rotation.set(-Math.PI/2,0,-Math.PI/2);q.rotation.order='YXZ';q.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(0,0,1),V(Math.cos(.42),Math.sin(.42),0),V(-Math.sin(.42),Math.cos(.42),0)))}
+ for(const s of[-1,1]){for(const[x,y]of[[-.05,.078],[.11,.078],[.165,.072]])add(g,rod(.0045,.003,8),BLACK,x,y,s*(x>.15?.049:x>0?.0495:.0445),Math.PI/2);const p=add(g,new T.PlaneGeometry(.05,.034),STICKER,.03,.077,s*.0485,0,s>0?0:Math.PI,0,.1,true);p.rotation.x=0;for(let k=0;k<4;k++)add(g,slab(.022,.0025,.003,.0005),BLACK,.13,.119+k*.0045,s*.0515)}
+ add(g,rod(.0175,.084,18),RUBBER,.2,.042,0,Math.PI/2);for(const s of[-1,1])add(g,slab(.034,.022,.006),BLACK,.19,.047,s*.046);
+ // the pink: a tag peeling off under the roller and a light bar on each side
+ const pink=glow(0xff2f92);box(g,.05,.0025,.062,pink,.222,.022,0).rotation.z=-.45;for(const s of[-1,1])box(g,.062,.007,.004,pink,.105,.0935,s*.0515);
+ return done(g)}
+
+/* a cut steel key on a split ring with a written tag; about twice life size when she holds it up */
+function keyMesh(hang){const g=new T.Group(),s=new T.Shape();s.moveTo(-.0055,.02);s.lineTo(-.0055,.098);s.lineTo(-.002,.104);s.lineTo(.0015,.104);for(const[x,y]of[[.0055,.098],[.0055,.094],[.002,.09],[.002,.087],[.0045,.083],[.0045,.08],[.0008,.076],[.0008,.072],[.0038,.068],[.0038,.064],[.0018,.06],[.0018,.057],[.0055,.052],[.0055,.036],[.0085,.036],[.0085,.031],[.0055,.031],[.0055,.02]])s.lineTo(x,y);
+ s.absarc(0,0,.0205,1.302,1.84,true);s.closePath();const h=new T.Path();h.absarc(0,-.011,.0048,0,7,true);s.holes.push(h);
+ add(g,new T.ExtrudeGeometry(s,{depth:.0032,bevelThickness:.0006,bevelSize:.0006,bevelSegments:1,curveSegments:14}),NICKEL,0,0,-.0016,0,0,0,.13);for(const k of[-1,1])add(g,slab(.002,.062,.0004,.0001),BLACK,-.0028,.066,k*.0023);
+ // on a hook the key hangs down beside its tag
+ if(hang)for(const m of g.children){m.applyMatrix4(new T.Matrix4().makeRotationZ(Math.PI+.16));m.position.x+=.012;m.position.y-=.038;m.position.z+=.007}
+ for(const o of[0,.0016])add(g,new T.TorusGeometry(.015,.001,6,26),EDGE,-.005+o*.5,-.0225,o,0,1.1,0,.05);
+ const t=new T.Group();add(t,slab(.044,.062,.005,.002),REDP);for(const k of[-1,1])add(t,new T.PlaneGeometry(.036,.044),LABEL,0,-.005,k*.0027,0,k>0?0:Math.PI,0,.1,true);add(t,new T.TorusGeometry(.0045,.0013,6,14),EDGE,0,.024,.0024,0,0,0,.05);if(hang)add(g,rod(.003,.05,8),EDGE,-.004,-.0095,.012,Math.PI/2);t.position.set(-.016,-.066,.004);t.rotation.z=-.14;g.add(t);t.updateMatrix();for(const m of t.children.slice()){m.applyMatrix4(t.matrix);g.add(m)}g.remove(t);
+ return done(g)}
+
+/* Marcus's staff card on a lanyard */
+function badgeMesh(){const g=new T.Group(),t=tex(108,172,(g,w,h)=>{g.fillStyle='#c9c6ba';g.fillRect(0,0,w,h);g.fillStyle='#2f5a6b';g.fillRect(0,0,w,34);g.fillStyle='#d8d8cf';g.font='700 11px sans-serif';g.textAlign='center';g.fillText('DATA CENTER',w/2,25);g.fillStyle='#8d9a9c';g.fillRect(27,42,54,62);
+  g.fillStyle='#59636a';g.beginPath();g.ellipse(54,106,25,18,0,Math.PI,0);g.fill();g.fillStyle='#7d5540';g.fillRect(48,78,12,14);g.beginPath();g.ellipse(54,68,11.5,14.5,0,0,7);g.fill();g.fillStyle='#211a17';g.beginPath();g.ellipse(54,60,12.5,9,0,Math.PI,0);g.fill();g.fillRect(41.5,58,3,10);g.fillRect(63.5,58,3,10);g.beginPath();g.ellipse(54,78,8,4.5,0,0,Math.PI);g.fill();g.fillStyle='#15100e';g.fillRect(48,66,3,1.6);g.fillRect(57,66,3,1.6);
+  g.fillStyle='#23282a';g.font='700 13px sans-serif';g.fillText('MARCUS WEBB',w/2,121);g.font='500 9px sans-serif';g.fillText('Senior technician',w/2,133);for(let x=16;x<92;x+=rnd(1.4,3.4))g.fillRect(x,143,rnd(.6,1.8),16);
+  for(let i=0;i<50;i++){g.strokeStyle=`rgba(${i%2?'255,255,250':'60,52,40'},${rnd(.08,.3)})`;g.lineWidth=rnd(.2,.6);const x=rnd(0,w),y=rnd(0,h);g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-26,26),y+rnd(-26,26));g.stroke()}g.strokeStyle='rgba(70,58,40,.5)';g.lineWidth=2;g.strokeRect(0,0,w,h)});
+ add(g,slab(.108,.172,.005,.0022),WHITE);const f=new T.Mesh(new T.PlaneGeometry(.103,.167),new T.MeshStandardMaterial({map:t,roughness:.42,envMapIntensity:.5}));f.position.z=.0027;g.add(f);
+ add(g,slab(.026,.012,.009),EDGE,0,.09,0);add(g,slab(.02,.022,.0045),WEB,0,.106,0);
+ // the ribbon drops over her hand and hangs behind the card
+ const q=new T.CatmullRomCurve3([[0,.114,0],[-.014,.122,-.012],[-.034,.09,-.026],[-.05,0,-.03],[-.056,-.12,-.03],[-.052,-.25,-.02],[-.04,-.33,-.016],[-.026,-.25,-.018],[-.022,-.1,-.026],[-.012,.03,-.026],[.006,.1,-.016],[0,.114,0]].map(a=>V(...a))),R=[];for(let i=0;i<=44;i++){const p=q.getPoint(i/44),d=q.getTangent(i/44),n=V(-d.y,d.x,0).normalize();R.push([[1,.0008],[1,-.0008],[-1,-.0008],[-1,.0008]].map(([a,b])=>p.clone().addScaledVector(n,a*.0065).add(V(0,0,b))))}
+ add(g,loft(R,.5),WEB);return done(g)}
+
+/* two straps that follow the vest: they take the bones of the nearest bit of cloth, so they move with it */
+let spots=null,slope=0;const XYZW=['getX','getY','getZ','getW'];const v0=V();
+function wearStraps(s){const vest=s.getObjectByName('vest'),geo=vest.geometry,p=geo.attributes.position,skin=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide})),ray=new T.Raycaster(),P=[],U=[],I=[],W=[],cell=[(WEB%4+.06)/4,(3-(WEB>>2)+.03)/4],hit=(c,d)=>{ray.set(c.clone().addScaledVector(d,.6),d.clone().negate());const h=ray.intersectObject(skin)[0];return h&&h.point};
+ const near=q=>{let b=9,n=0;for(let i=0;i<p.count;i++){const d=(p.getX(i)-q.x)**2+(p.getY(i)-q.y)**2+(p.getZ(i)-q.z)**2;if(d<b){b=d;n=i}}return n},si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,push=(q,u,v,n)=>{P.push(q.x,q.y,q.z);U.push(cell[0]+u*.22,cell[1]+v*.235);for(let k=0;k<4;k++){I.push(si[XYZW[k]](n));W.push(sw[XYZW[k]](n))}};
+ for(const k of[-1,1]){const pts=[],dir=[];const cast=(c,d)=>{d.normalize();const h=hit(c,d);if(h){pts.push(h);dir.push(d)}};
+  for(let i=-1;i<5;i++)cast(V(k*(.075+i*.005),1.02+i*.06,.03),V(0,0,-1));
+  for(let i=1;i<=16;i++){const a=(.1+i/16*2.75);cast(V(k*(.098+.012*Math.sin(a)),1.3,.03),V(0,Math.sin(a),-Math.cos(a)))}
+  for(let i=1;i<=16;i++){const u=i/16,a=.62+u*1.98;cast(V(0,1.235-.24*Math.sin(u*Math.PI/2),.03),V(k*Math.sin(a),0,Math.cos(a)))}
+  for(let n=0;n<3;n++){const o=pts.map(q=>q.clone());for(let i=1;i<pts.length-1;i++)pts[i].copy(o[i-1]).add(o[i+1]).addScaledVector(o[i],2).multiplyScalar(.25)}
+  const c=new T.CatmullRomCurve3(pts),N=70,row=[];for(let i=0;i<=N;i++){const q=c.getPoint(i/N),t=c.getTangent(i/N),f=i/N*(dir.length-1),a=Math.floor(f),d=dir[a].clone().lerp(dir[Math.min(a+1,dir.length-1)],f-a);d.addScaledVector(t,-d.dot(t)).normalize();const w=V().crossVectors(t,d),n=near(q);row.push([[-.018,.002],[-.0165,.0075],[.0165,.0075],[.018,.002]].map(([x,y])=>q.clone().addScaledVector(w,x).addScaledVector(d,y)));row.at(-1).n=n}
+  for(let i=0;i<N;i++)for(let j=0;j<3;j++){const A=row[i],B=row[i+1],v=i%12/12,e=v+1/12,u=j/3,f=u+1/3;for(const[q,x,y,n]of[[A[j],u,v,A.n],[A[j+1],f,v,A.n],[B[j+1],f,e,B.n],[A[j],u,v,A.n],[B[j+1],f,e,B.n],[B[j],u,e,B.n]])push(q,x,y,n)}
+  // adjuster buckle on the chest
+  {const i=40,q=row[i],o=V().add(q[1]).add(q[2]).multiplyScalar(.5),x=q[2].clone().sub(q[1]).normalize(),y=row[i+1][1].clone().sub(q[1]).normalize(),z=V().crossVectors(x,y),b=slab(.044,.028,.007,.002);b.applyMatrix4(new T.Matrix4().makeBasis(x,y,z).setPosition(o));dress(b,BLACK,.1);const e=b.attributes.position,uv=b.attributes.uv;for(let m=0;m<e.count;m++){P.push(e.getX(m),e.getY(m),e.getZ(m));U.push(uv.getX(m),uv.getY(m));for(let j=0;j<4;j++){I.push(si[XYZW[j]](q.n));W.push(sw[XYZW[j]](q.n))}}}}
+ const g=crease(P,U,.5);g.setAttribute('skinIndex',new T.Uint16BufferAttribute(I,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(W,4));const m=mat().clone();m.side=T.DoubleSide;const o=me.straps=new T.SkinnedMesh(g,m);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.name='straps';vest.parent.add(o);o.position.copy(vest.position);o.quaternion.copy(vest.quaternion);o.scale.copy(vest.scale);o.bind(vest.skeleton,vest.bindMatrix);
+ // the parts of her back that stick out furthest, band by band: the panel rests on these
+ spots=[];for(let y=.95;y<1.42;y+=.05)for(const[x0,x1,slack]of[[-.2,-.12,.018],[-.12,.12,0],[.12,.2,.018]]){let b=9,n=-1;for(let i=0;i<p.count;i++)if(p.getX(i)>=x0&&p.getX(i)<x1&&p.getY(i)>=y&&p.getY(i)<y+.05&&p.getZ(i)<b){b=p.getZ(i);n=i}if(n>=0)spots.push([n,slack])}spots.vest=vest}
+// lay the panel flat against her back: the straight edge that touches it at two points around the middle
+function fitPanel(dt){if(!spots)return;me.straps.visible=me.back.visible||me.shield.visible;if(!me.back.visible)return;const m=spots.vest,q=spots.map(([i,slack])=>{v0.fromBufferAttribute(m.geometry.attributes.position,i);m.boneTransform(i,v0);v0.applyMatrix4(m.matrixWorld);me.back.worldToLocal(v0);return[v0.y,v0.z-slack]});
+ let best=1e9,k=slope;for(const[y1,z1]of q)for(const[y2,z2]of q){if(y2-y1<.04)continue;const a=(z2-z1)/(y2-y1),b=z1-a*y1;if(b<best&&q.every(([y,z])=>z<=a*y+b+1e-4)){best=b;k=a}}
+ slope+=(k-slope)*Math.min(1,dt*14);const b=Math.max(...q.map(([y,z])=>z-slope*y)),p=me.back.getObjectByName('panel');p.rotation.x=Math.atan(slope);p.position.set(0,0,b).addScaledVector(V(0,-Math.sin(p.rotation.x),Math.cos(p.rotation.x)),.014)}
+
+/* the same items, small, for the bag */
+const PIC={
+ badge:'<path d="M15 2l7 9 7-9" fill="none" stroke="#4a5358" stroke-width="3"/><rect x="19" y="8" width="6" height="5" rx="1" fill="#9a9c98"/><rect x="10" y="12" width="24" height="30" rx="2.500" fill="#cfccc0"/><path d="M10 14.500a2.500 2.500 0 0 1 2.500-2.500h19a2.500 2.500 0 0 1 2.500 2.500V19H10z" fill="#3a6b7e"/><rect x="17" y="21" width="10" height="11" fill="#8d9a9c"/><circle cx="22" cy="25" r="2.600" fill="#7d5540"/><path d="M17.500 32c0-5 9-5 9 0z" fill="#4c565c"/><path d="M14 35.500h16M16 38.700h12" stroke="#4d5658" stroke-width="1.600"/>',
+ tool:'<path d="M8 40L27 15" stroke="#a8803a" stroke-width="4.200"/><path d="M7 41l9.500-12.500" stroke="#1d2022" stroke-width="6" stroke-linecap="round"/><path d="M23 20.500l3-4" stroke="#1d2022" stroke-width="6"/><path d="M14.500 5.500l8 1 4.500 2.500 9.500 7 1.500-1 4 3-6 8.500-4-3 .500-2-9.500-7-3-4z" fill="#8f918d"/><path d="M27 9l9.500 7 1.500-1 4 3" fill="none" stroke="#c5c6c1" stroke-width="1.200"/>',
+ shield:'<rect x="8" y="2" width="28" height="40" rx="1.500" fill="#4b5256" stroke="#8b9092" stroke-width="1.400"/><rect x="11.500" y="5.500" width="21" height="33" fill="#3a4043"/><g stroke="#121617" stroke-width="2.100" stroke-linecap="round" stroke-dasharray="0 3.400"><path d="M13.500 8h18M15.200 11h16M13.500 14h18M13.500 29.500h18M15.200 32.500h16M13.500 35.500h18"/></g><path d="M17 22h12" stroke="#151819" stroke-width="3" stroke-linecap="round"/><path d="M9 9l6 5M29 34l6-4" stroke="#a7aaa6" stroke-width=".9"/>',
+ key:'<g fill="none" stroke="#8c8f8d" stroke-width="1.500"><circle cx="17" cy="19" r="5"/></g><path d="M25 20a6 6 0 1 1 3.500-10.300L41 9.500l1 2-2 2-1.500-1.200-1.800 1.200-1.500-1.200-1.800 1.200-4 .500A6 6 0 0 1 25 20zM22 16.500a1.700 1.700 0 1 0-.1-3.400 1.700 1.700 0 0 0 .1 3.400z" fill="#b4b6b2" fill-rule="evenodd"/><g transform="rotate(14 12 32)"><rect x="4" y="22" width="15" height="19" rx="2" fill="#7a2f28"/><rect x="6" y="27" width="11" height="12" fill="#d6d0bc"/><path d="M8 31h7M8 35h7" stroke="#33364a" stroke-width="1.500"/></g>',
+ tagger:'<circle cx="26" cy="13" r="10" fill="#cfcabc"/><circle cx="26" cy="13" r="6.500" fill="none" stroke="#aaa594"/><circle cx="26" cy="13" r="3.500" fill="#866a4a"/><rect x="6" y="9" width="10" height="8" rx="1.500" fill="#23282a"/><rect x="7.500" y="10.500" width="7" height="4.500" fill="#7f9485"/><path d="M4 17h31l5 5v2H4z" fill="#b5b3a8"/><path d="M4 24h36l-2 4H6z" fill="#4a5054"/><path d="M11 28v11h14V28" fill="none" stroke="#33383b" stroke-width="4" stroke-linejoin="round"/><path d="M36 28.500l7 2" stroke="#ff2f92" stroke-width="3"/><path d="M20 24.500h11" stroke="#ff2f92" stroke-width="1.800"/>'};
+return{shieldMesh,armPanel,backPanel,breakerMesh,hipTool,taggerMesh,keyMesh,badgeMesh,wearStraps,fitPanel,PIC}})();
+const toolMesh=taggerMesh,cableMesh=breakerMesh;
 function hero(){const g=new T.Group(),weave=tex(32,32,(g,w,h)=>{g.fillStyle='#999';g.fillRect(0,0,w,h);for(let i=0;i<w;i+=2)for(let j=0;j<h;j+=2){g.fillStyle=(i+j)%4?'#bbb':'#666';g.fillRect(i,j,1.6,1.6)}},16,9),cloth={bumpMap:weave,bumpScale:.0015,roughness:.88,envMapIntensity:.35};
  const coat=L(0xe8a526,cloth),trim=L(0xf4f1df,{emissive:0x8a8d78,roughness:.3}),vest=L(0xd5531f,cloth),pants=L(0x2b4167,cloth),skin=L(0xb8734a,{roughness:.6,envMapIntensity:.4}),hair=L(0x24140f,{roughness:.42}),boot=L(0x33231b,{roughness:.5});const o={g};
  o.body=new T.Group();o.body.position.y=.8;g.add(o.body);const B=o.body;
@@ -4281,7 +4455,7 @@ function music(dt,hot){beat-=dt;if(beat>0)return;const n=[0,3,7,10,12,10,7,3];if
 /* ---------- state ---------- */
 let mode='title',hp=4,time=0,hits=0,falls=0,armed=false,yaw=Math.PI,pitch=.12,lookT=0,lock=null,shake=0,room=0,roomT=0,solved=false;
 const me=hero(),P={p:V(-9,0,-2.7),f:Math.PI,walk:0,sw:0,roll:0,rollCd:0,inv:0,shield:false,vx:0,vz:0,hold:null,aimT:0,aimY:0};
-tagger.add(toolMesh());tagger.scale.setScalar(1.5);
+tagger.add(toolMesh());tagger.scale.setScalar(1.1);
 const keys={},hit={},PINK=0xff2f92,MAX=3;copied=89;
 const starts=[[-9,-2.7,Math.PI],[-9,-13.6,Math.PI],[17.7,-22,Math.PI/2],[35.7,-14,Math.PI/2],[55.7,-22,Math.PI/2]],LAST=4;let exf=89,won=0,arriving=false;
 const deep=()=>touch?2.1:0;                                                         // on a phone she enters a little further, so the camera has room behind her
@@ -4298,8 +4472,8 @@ function ray(o,d,tmin=0,sight=false,skip=null){let best=1e9,n=null,who=null;
  return best<1e8?{t:best,p:V().copy(o).addScaledVector(d,best),n,h:who}:null}
 
 /* ---------- what the player reads and hears ---------- */
-const ICO={gun:'<rect x="6" y="13" width="26" height="9" rx="3" fill="#e3e9e3"/><rect x="10" y="20" width="8" height="15" rx="2" fill="#1b262b"/><rect x="13" y="13" width="12" height="9" fill="#e2701f"/><rect x="31" y="14" width="7" height="7" rx="2" fill="#ff2f92"/>',tag:'<circle cx="22" cy="22" r="15" fill="#ff2f92"/><circle cx="22" cy="22" r="8" fill="none" stroke="#fff" stroke-width="3"/>'};
-let shot=false,keyUsed=false,uncovered=false;const GEAR=[{n:'Badge',g:'<path d="M16 3l6 10 6-10" fill="none" stroke="#4fb3d9" stroke-width="3"/><rect x="7" y="12" width="30" height="27" rx="4" fill="#f4f1e6"/><rect x="7" y="12" width="30" height="7" rx="3" fill="#2f7fa3"/><circle cx="17" cy="26" r="4" fill="#b8734a"/><path d="M10.500 36c0-7 13-7 13 0z" fill="#e2701f"/>'},{n:'Tool',g:'<path d="M9 37L27 15" stroke="#e2701f" stroke-width="6" stroke-linecap="round"/><path d="M20 9l5-5 14 12-4 6-5-3-3 3-8-7z" fill="#c3d0d3"/>'},{n:'Shield',k:'K',g:'<rect x="9" y="3" width="26" height="38" rx="4" fill="#3d5b68" stroke="#a9bcc2" stroke-width="2"/><path d="M14 11h16M14 25h16" stroke="#62f0c0" stroke-width="4"/><path d="M14 18h16M14 32h16" stroke="#a9b8bb" stroke-width="4"/>'}];
+const ICO={gun:PIC.tagger,tag:'<circle cx="22" cy="22" r="15" fill="#ff2f92"/><circle cx="22" cy="22" r="8" fill="none" stroke="#fff" stroke-width="3"/>'};
+let shot=false,keyUsed=false,uncovered=false;const GEAR=[{n:'Badge',g:PIC.badge},{n:'Tool',g:PIC.tool},{n:'Shield',k:'K',g:PIC.shield}];
 const left=()=>MAX-tags.filter(t=>t.own).length;
 function hud(){$('cells').innerHTML=[0,1,2,3].map(i=>`<svg viewBox="0 0 24 22" class="${i<hp?'on':''}"><path d="M12 20.5C5 15 1.5 11.500 1.500 7.300A5.300 5.300 0 0 1 12 5.200 5.300 5.300 0 0 1 22.500 7.300C22.500 11.500 19 15 12 20.500Z"/></svg>`).join('');$('cells').setAttribute('aria-label',`Health: ${hp} of 4 hearts`);
  const open=room<LAST&&doors[room].want&&!(room<3&&plates[room].some(q=>Math.abs(P.p.x-q.x)<1.1&&Math.abs(P.p.z-q.z)<1.1)),n=plates[room].filter(q=>q.on).length;
@@ -4477,7 +4651,7 @@ function route(a,b){const s=near(cell(a)),e=near(cell(b));if(s==e)return[b];cons
 /* ---------- odd things you pick up: 0 a key, 1 a screwdriver ---------- */
 const store={get(k){try{return JSON.parse(localStorage.getItem('si-'+k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem('si-'+k):localStorage.setItem('si-'+k,JSON.stringify(v))}catch(e){}}};
 const pieces=window.siItems=window.siItems||new Set(store.get('items')||[]);
-const ITEMS=[['Key','<g fill="none" stroke="#f2c14e" stroke-width="4.500" stroke-linecap="round"><circle cx="22" cy="12" r="7"/><path d="M22 19v20M22 32h7M22 38h5"/></g>'],['Driver','<path d="M22 4v20" stroke="#c3d0d3" stroke-width="4"/><path d="M19 3h6" stroke="#c3d0d3" stroke-width="3"/><rect x="16" y="23" width="12" height="18" rx="5" fill="#d8402f"/>']];
+const ITEMS=[['Key',PIC.key],['Driver','<path d="M22 4v20" stroke="#c3d0d3" stroke-width="4"/><path d="M19 3h6" stroke="#c3d0d3" stroke-width="3"/><rect x="16" y="23" width="12" height="18" rx="5" fill="#d8402f"/>']];
 // every push on the player goes in short steps, so nothing can shove her through a wall
 function shift(p,dx,dz){const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.1));for(let i=0;i<n;i++){p.x+=dx/n;p.z+=dz/n;push(p,.36)}}
 // the headlamp stops at whatever it hits
@@ -4593,7 +4767,7 @@ function rules(dt){const l=plates[room],n=l.filter(q=>q.on).length;if(room<2&&ha
   else if(exf>=100&&!keyUsed){mode='dead';falls++;ai(say.late);setTimeout(()=>fade(()=>{hp=4;reset(LAST);mode='play'}),2200)}}
  if(won&&time-won>4.5&&mode=='play'){mode='end';document.exitPointerLock?.();fade(()=>{$('hud').hidden=$('touch').hidden=true;$('end').hidden=false;const s=time-t0;$('endtext').textContent=`You stopped it at ${exf|0}% in ${s/60|0} min ${s%60|0} s. Run over ${hits} time${hits==1?'':'s'}, ${falls} restart${falls==1?'':'s'}. ${keyUsed?'You used the key to pause the copy.':pieces.has(0)?'You had the key that pauses the copy, and never needed it.':'A key in Marcus\'s locker can pause the copy.'}`})}}
 /* ---------- hero model: recorded animations blended by what the player is doing ---------- */
-let H=null;const UP=V(0,1,0);
+let H=null;const UP=V(0,1,0),LIFT=.033;
 function soften(geo){const p=geo.attributes.position,n=geo.attributes.normal,m={},o=new Float32Array(p.count*3);for(let i=0;i<p.count;i++)(m[[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(5))]??=[]).push(i);
  const a=V(),b=V(),c=V();for(const l of Object.values(m))for(const i of l){a.fromBufferAttribute(n,i);c.set(0,0,0);for(const k of l){b.fromBufferAttribute(n,k);if(a.dot(b)>.45)c.add(b)}c.normalize().toArray(o,i*3)}geo.setAttribute('normal',new T.BufferAttribute(o,3))}
 function loadHero(){new T.GLTFLoader().parse(Uint8Array.from(atob(HERO),q=>q.charCodeAt(0)).buffer,'',g=>{const s=g.scene,mats={},bone={};
@@ -4603,9 +4777,9 @@ function loadHero(){new T.GLTFLoader().parse(Uint8Array.from(atob(HERO),q=>q.cha
  s.updateMatrixWorld(true);const q0={};for(const k of['UpperArmL','LowerArmL','UpperArmR','LowerArmR'])q0[k]=bone[k].getWorldQuaternion(new T.Quaternion());
  // tool in the right fist, shield strapped to the left forearm, lamp on the helmet
  const at=(o,b,off,x,y,z)=>{o.position.copy(bone[b].getWorldPosition(V())).add(off);o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));s.add(o);o.updateMatrixWorld(true);bone[b].attach(o);shade(o);bake(o);return o};
- const tl=toolMesh();tl.scale.setScalar(.72);me.tool=at(tl,'HandR',V(-.075,-.018,.012),V(-1,0,0),V(0,0,1),V(0,1,0));const hm=cableMesh();hm.scale.setScalar(.72);me.hammer=at(hm,'HandR',V(-.06,-.018,-.096),V(-.961,0,-.276),V(-.276,0,.961),V(0,1,0));const bt=cableMesh();bt.scale.setScalar(.75);me.belt=at(bt,'Hips',V(-.21,.06,-.02),V(0,0,1),V(0,-1,0),V(1,0,0));const bk=shieldMesh();bk.scale.setScalar(.66);me.back=at(bk,'Chest',V(0,1.13,-.14).sub(bone.Chest.getWorldPosition(V())),V(-1,0,0),UP,V(0,0,-1));const sd=shieldMesh();sd.scale.setScalar(.86);me.shield=at(sd,'LowerArmL',V(.13,.075,0),V(-1,0,0),V(0,0,1),V(0,1,0));
+ const tl=toolMesh();tl.scale.setScalar(.72);me.tool=at(tl,'HandR',V(-.075,-.018,.012),V(-1,0,0),V(0,0,1),V(0,1,0));const hm=cableMesh();hm.scale.setScalar(.72);me.hammer=at(hm,'HandR',V(-.06,-.018,-.096),V(-.961,0,-.276),V(-.276,0,.961),V(0,1,0));me.belt=at(hipTool(),'Hips',V(-.207,-.41,-.025),V(0,-.17,.985),V(0,.985,.17),V(-1,0,0));me.back=at(backPanel(),'Chest',V(0,1.13,-.14).sub(bone.Chest.getWorldPosition(V())),V(-1,0,0),UP,V(0,0,-1));wearStraps(s);const sd=armPanel();sd.scale.setScalar(.86);me.shield=at(sd,'LowerArmL',V(.13,.075,0),V(-1,0,0),V(0,0,1),V(0,1,0));
  const hat=keep(new T.Group()),skin=s.getObjectByName('hat'),shell=new T.Mesh(skin.geometry,skin.material),lens=me.lens=new T.Group();skin.removeFromParent();shell.position.set(0,-1.677,-.02);hat.add(shell,lens);box(hat,.05,.045,.05,dark,0,.026,.12);box(hat,.085,.06,.05,dark,0,.026,.142);lens.position.set(0,.026,.16);box(lens,.06,.04,.02,glow(0xfff6cf));halo(lens,0xffedb0,.26,0,0,.024,.6);me.hat=at(hat,'Head',V(0,.141,.042),V(1,0,0),UP,V(0,0,1));
- s.position.z=-.05;for(const o of[me.body,me.ll,me.rl])o.visible=false;me.g.add(s);
+ s.position.set(0,LIFT,-.05);for(const o of[me.body,me.ll,me.rl])o.visible=false;me.g.add(s);
  const mix=new T.AnimationMixer(s),act={};for(const c of g.animations){const a=act[c.name]=mix.clipAction(c);a.play();a.setEffectiveWeight(c.name=='Idle_Loop'?1:0);if(/Attack|Roll|Death|Hit/.test(c.name)){a.setLoop(T.LoopOnce);a.clampWhenFinished=true;a.paused=true}}
  H={mix,act,bone,q0,w:{Idle_Loop:1},one:null,guard:0,hold:0}},e=>console.warn('hero model',e))}
 function once(n,from,speed,to){if(!H)return;H.one={n,t:from,speed,to};H.w[n]=Math.max(H.w[n]||0,.35)}
@@ -4635,7 +4809,7 @@ function pose(dt){const g=me.g,b=me.body;g.position.copy(P.p);g.rotation.y=P.f;g
  if(!(P.sw>0))me.trail.material.opacity=0;if(!H)me.shield.rotation.x=P.shield?1.5:.2;
  const e=Math.min(1,dt*18);b.position.y+=(hip-b.position.y)*e;b.rotation.x+=(lean-b.rotation.x)*e;b.rotation.y=sw||tw;b.rotation.z=S*.03*m;
  me.head.rotation.set(-lean*.6+(P.hold?-.3:0),-(sw||tw)*.7+Math.sin(time*.7)*.12*(1-m),0);me.tail.rotation.x=.15+m*.5+Math.abs(C)*.25*m;
- if(P.hold)P.hold.rotation.y=Math.sin(time*1.5)*.4;if(H){animate(dt);me.g.updateMatrixWorld(true);me.beam.position.copy(me.lamp.position.copy(me.g.worldToLocal(me.lens.getWorldPosition(V()))))}}
+ if(P.hold)P.hold.rotation.y=Math.sin(time*1.5)*.4;if(H){animate(dt);me.g.updateMatrixWorld(true);fitPanel(dt);me.beam.position.copy(me.lamp.position.copy(me.g.worldToLocal(me.lens.getWorldPosition(V()))))}}
 const cp=V(),ct=V(),GAP=.17;
 function camera(dt){shake=calm?0:Math.max(0,shake-dt);const sx=rnd(-1,1)*shake*.06,sy=rnd(-1,1)*shake*.06;
  if(mode=='title'||mode=='end'){const t=time*.12;cam.position.set(-12.6+Math.sin(t)*.8,4.6,-13.6);cam.lookAt(-6.5+Math.sin(t)*1.500,.6,-24);return}
@@ -4918,8 +5092,183 @@ const kit=keep(new T.Group());box(kit,.8,.35,.4,orange,0,.18,0);box(kit,.4,.06,.
 const SX=3.4,SZ=-24.8;stain(SX,SZ,1.3);
 
 /* ---------- characters ---------- */
-function toolMesh(){const g=new T.Group();cyl(g,.022,.022,.28,10,dark,0,.07,0);cyl(g,.024,.027,.53,10,orange,0,.46,0);box(g,.26,.14,.1,steel,.05,.76,0);box(g,.08,.2,.1,steel,.2,.84,0);return g}
-function shieldMesh(){const g=new T.Group();box(g,.62,.85,.07,L(0x35505a));for(let i=0;i<4;i++)box(g,.5,.09,.03,L(i%2?0x62f0c0:0x9fb0b4),0,.27-i*.18,.045);return g}
+/* ---------- what she carries: rack panel, tool, label applicator, key, badge. Both levels use this ---------- */
+const {shieldMesh,armPanel,backPanel,breakerMesh,hipTool,taggerMesh,keyMesh,badgeMesh,wearStraps,fitPanel,PIC}=(()=>{
+let seed=7;const R1=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*R1();
+// one drawing makes three pictures that line up: colour, roughness with metal, and height
+const maps=(w,h,draw)=>{const o=[0,1,2].map(ch=>{seed=7;const t=tex(w,h,(g,w,h)=>draw(g,w,h,ch));if(ch)t.encoding=T.LinearEncoding;return t});return{map:o[0],roughnessMap:o[1],metalnessMap:o[1],bumpMap:o[2]}};
+const ink=(ch,rgb,rough,metal,height,a=1)=>ch==0?`rgba(${rgb},${a})`:ch==1?`rgba(0,${rough*255|0},${metal*255|0},${a})`:`rgba(${height},${height},${height},${a})`;
+const speck=(g,x,y,w,h,n,q,c)=>{g.fillStyle=c;for(let i=0;i<n;i++){const s=rr(q*.4,q);g.fillRect(x+R1()*(w-s),y+R1()*(h-s),s,s)}};
+const blot=(g,x,y,r,c)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c);q.addColorStop(1,c.replace(/[\d.]+\)$/,'0)'));g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
+const scratch=(g,x,y,len,w,c,a=rr(0,6.3))=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);const k=rr(-.25,.25);g.quadraticCurveTo(x+Math.cos(a)*len/2+Math.sin(a)*len*k*.3,y+Math.sin(a)*len/2-Math.cos(a)*len*k*.3,x+Math.cos(a)*len,y+Math.sin(a)*len);g.stroke()};
+
+/* sixteen small swatches on one sheet, so each item is a single draw */
+const STEEL=0,BLACK=1,RUBBER=2,FIBRE=3,WHITE=4,GREY=5,WEB=6,ROLL=7,SCREEN=8,LABEL=9,STICKER=10,EDGE=11,NICKEL=12,REDP=13;
+const base=[['142,142,137',.58,.45],['52,54,56',.58,.2],['27,28,29',.92,0],['140,108,54',.55,0],['176,174,163',.52,0],['58,62,65',.6,0],['36,37,38',.95,0],['206,202,190',.85,0],['30,40,38',.18,0],['214,208,188',.8,0],['190,176,120',.6,0],['150,150,145',.5,.5],['172,172,167',.32,.8],['108,40,34',.4,0],['0,0,0',1,0],['0,0,0',1,0]];
+let M;const mat=()=>M??=new T.MeshStandardMaterial({...maps(256,256,(g,w,h,ch)=>{for(let i=0;i<16;i++){const x=i%4*64,y=(i>>2)*64,[c,r,m]=base[i],I=(rgb,rough,metal,height,a)=>ink(ch,rgb,rough,metal,height,a);
+ g.save();g.beginPath();g.rect(x,y,64,64);g.clip();g.fillStyle=I(c,r,m,128);g.fillRect(x,y,64,64);
+ if(i==STEEL||i==EDGE||i==NICKEL){const n=i==NICKEL?.5:1;for(let k=0;k<9;k++)blot(g,x+rr(0,64),y+rr(0,64),rr(6,20),I('52,46,40',.7,.8,120,.34*n));for(let k=0;k<70;k++)scratch(g,x+rr(-5,64),y+rr(0,64),rr(4,30),rr(.15,.5),R1()<.6?I('214,214,208',.28,.8,140,rr(.15,.5)):I('40,38,36',.7,.8,96,rr(.15,.5)),rr(-.5,.5));
+  for(let k=0;k<(i==STEEL?46:8);k++)blot(g,x+rr(2,62),y+rr(2,62),rr(.6,2.4),I('88,52,30',.9,.2,104,rr(.3,.8)*n));for(let k=0;k<26*n;k++){const a=x+rr(3,60),b=y+rr(3,60);g.fillStyle=I('58,56,53',.6,.9,70,.6);g.beginPath();g.ellipse(a,b,rr(.4,1.6),rr(.3,.9),rr(0,3),0,7);g.fill()}}
+ if(i==BLACK||i==FIBRE||i==WHITE||i==GREY||i==REDP){const lite={1:'150,150,146',3:'196,170,108',4:'222,220,212',5:'118,122,124',13:'160,96,88'}[i],soil={1:'14,14,14',3:'52,38,20',4:'70,64,52',5:'20,22,23',13:'36,14,12'}[i];
+  speck(g,x,y,64,64,1500,.5,I(soil,r+.15,0,122,.16));for(let k=0;k<11;k++)blot(g,x+rr(0,64),y+rr(0,64),rr(5,19),I(soil,.85,0,126,rr(.1,.34)));
+  if(i==FIBRE)for(let k=0;k<90;k++){g.fillStyle=I(R1()<.5?lite:soil,r+.1,0,R1()<.5?134:118,.2);g.fillRect(x+rr(0,64),y,rr(.2,.7),64)}
+  for(let k=0;k<(i==WHITE||i==GREY?26:44);k++)scratch(g,x+rr(0,64),y+rr(0,64),rr(2,15),rr(.12,.45),R1()<.55?I(lite,r+.1,i==BLACK?.9:0,100,rr(.25,.7)):I(soil,.9,0,104,rr(.2,.6)))}
+ if(i==RUBBER){for(let a=0;a<64;a+=2.2)for(let b=0;b<64;b+=2.2){g.fillStyle=I('40,41,42',.85,0,188,.85);g.fillRect(x+a+(b/2.2%2)*1.1,y+b,1.3,1.3)}for(let k=0;k<12;k++)blot(g,x+rr(0,64),y+rr(0,64),rr(4,15),I('92,84,72',.98,0,150,rr(.08,.26)))}
+ if(i==WEB){for(let b=0;b<64;b+=1.6){g.fillStyle=I(b%3.2<1.6?'52,53,53':'26,27,27',.95,0,b%3.2<1.6?168:92,.8);g.fillRect(x,y+b,64,1)}g.fillStyle=I('78,76,70',.95,0,150,.7);for(let b=1;b<64;b+=3.4)for(const a of[7,56])g.fillRect(x+a,y+b,.8,2);for(let k=0;k<9;k++)blot(g,x+rr(0,64),y+rr(0,64),rr(5,16),I('96,86,70',.98,0,140,rr(.1,.3)))}
+ if(i==ROLL){for(let q=31;q>8;q-=.7){g.strokeStyle=I(R1()<.5?'182,177,164':'222,218,207',.85,0,R1()<.5?116:140,.8);g.lineWidth=.35;g.beginPath();g.arc(x+32,y+32,q,0,7);g.stroke()}g.fillStyle=I('134,104,72',.9,0,110);g.beginPath();g.arc(x+32,y+32,12,0,7);g.fill();g.fillStyle=I('34,36,38',.6,0,60);g.beginPath();g.arc(x+32,y+32,8.5,0,7);g.fill()}
+ if(i==SCREEN){g.fillStyle=I('20,22,23',.5,0,150);g.fillRect(x,y,64,64);g.fillStyle=I('118,136,122',.16,0,100);g.fillRect(x+6,y+8,52,48);if(ch==0){g.fillStyle='rgba(28,40,34,.92)';g.font='700 9px monospace';g.fillText('BAY 02',x+10,y+19);g.font='6px monospace';g.fillText('LABEL READY',x+10,y+27);for(let k=0;k<22;k++)g.fillRect(x+10+k*2,y+32,rr(.5,1.5),13);g.fillRect(x+10,y+49,30,2.4)}blot(g,x+44,y+20,13,I('190,200,190',.5,0,100,.2))}
+ if(i==LABEL){speck(g,x,y,64,64,500,.6,I('150,138,110',.85,0,120,.2));for(const[a,b]of[[8,58],[60,10],[50,60]])blot(g,x+a,y+b,14,I('110,88,58',.9,0,124,.32));if(ch==0){g.strokeStyle='rgba(90,40,34,.8)';g.lineWidth=.9;g.strokeRect(x+5,y+5,54,54);g.fillStyle='rgba(28,30,46,.93)';g.textAlign='center';g.font='700 17px "Segoe Print","Comic Sans MS",cursive,sans-serif';g.fillText('CORE',x+32,y+27);g.font='600 10px "Segoe Print","Comic Sans MS",cursive,sans-serif';g.fillText('pause',x+32,y+40);g.fillText('switch',x+32,y+51);g.textAlign='left'}}
+ if(i==STICKER&&ch==0){g.fillStyle='#24282a';g.fillRect(x+3,y+3,58,13);g.fillStyle='#cfc49a';g.font='700 9px sans-serif';g.fillText('CAUTION',x+9,y+13);g.fillStyle='#2b2f30';for(let k=0;k<5;k++)g.fillRect(x+6,y+22+k*5,rr(26,50),1.7);for(let k=0;k<20;k++)g.fillRect(x+6+k*2.4,y+48,rr(.5,1.7),10)}
+ g.restore()}}),roughness:1,metalness:1,bumpScale:.0022,envMapIntensity:.7});
+
+/* geometry helpers */
+// soft normals within a surface, crisp ones across real edges
+function crease(P,U,lim=.72){const n=P.length/9,F=[],at=new Map(),a=V(),b=V(),c=V(),N=new Float32Array(P.length),key=i=>((P[i]*1e5|0)+','+(P[i+1]*1e5|0)+','+(P[i+2]*1e5|0));for(let t=0;t<n;t++){a.fromArray(P,t*9);b.fromArray(P,t*9+3).sub(a);c.fromArray(P,t*9+6).sub(a);F.push(b.clone().cross(c));for(let k=0;k<3;k++){const q=key(t*9+k*3);at.has(q)||at.set(q,[]);at.get(q).push(t)}}
+ const D=F.map(f=>f.clone().normalize());for(let t=0;t<n;t++)for(let k=0;k<3;k++){a.set(0,0,0);for(const o of at.get(key(t*9+k*3)))if(D[o].dot(D[t])>lim)a.add(F[o]);a.normalize().toArray(N,t*9+k*3)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U||new Float32Array(n*6),2));return g}
+// a closed skin over a row of loops with the same number of points
+function loft(rings,lim){const P=[],tri=(...q)=>q.forEach(v=>P.push(v.x,v.y,v.z)),n=rings[0].length;for(let i=0;i<rings.length-1;i++)for(let k=0;k<n;k++){const a=rings[i][k],b=rings[i][(k+1)%n],c=rings[i+1][(k+1)%n],d=rings[i+1][k];tri(a,b,c);tri(a,c,d)}
+ for(const[r,flip]of[[rings[0],1],[rings.at(-1),0]]){const m=r.reduce((s,v)=>s.add(v),V()).divideScalar(n);for(let k=0;k<n;k++)flip?tri(m,r[(k+1)%n],r[k]):tri(m,r[k],r[(k+1)%n])}
+ return crease(P,null,lim)}
+// rounded rectangle, half sizes a and b, corner radius r
+const rect=(a,b,r,n=3)=>{const o=[];for(const[sa,sb,s]of[[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]])for(let i=0;i<=n;i++){const t=(s+i/n)*Math.PI/2;o.push([sa*(a-r)+Math.cos(t)*r,sb*(b-r)+Math.sin(t)*r])}return o};
+// stations along x: [x, middle y, half height, half width, corner radius], and along y: [y, middle x, half x, half z, radius]
+const alongX=(st,lim,n)=>loft(st.map(([x,y,h,w,r])=>rect(h,w,r,n).map(([a,b])=>V(x,y+a,b))),lim),alongY=(st,lim,n)=>loft(st.map(([y,x,h,w,r])=>rect(w,h,r,n).map(([b,a])=>V(x+a,y,b))),lim);
+// put a swatch on a shape: flat from the side each face looks to, or (fit) by the shape's own coordinates
+function dress(geo,cell,size=.3,fit){const g=geo.index?geo.toNonIndexed():geo,p=g.attributes.position,uv=g.attributes.uv,x0=cell%4,y0=3-(cell>>2);g.computeBoundingBox();const b=g.boundingBox,e=b.getSize(V()),q=Math.max(size,e.x,e.y,e.z),n=V(),A=V(),B=V();
+ for(let i=0;i<p.count;i+=3){A.fromBufferAttribute(p,i+1).sub(n.fromBufferAttribute(p,i));B.fromBufferAttribute(p,i+2).sub(n);n.crossVectors(A,B);const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);for(let k=i;k<i+3;k++){let u,v;if(fit){u=uv.getX(k);v=uv.getY(k)}else{const X=(p.getX(k)-b.min.x)/q,Y=(p.getY(k)-b.min.y)/q,Z=(p.getZ(k)-b.min.z)/q;[u,v]=ax>=ay&&ax>=az?[Z,Y]:ay>=az?[X,Z]:[X,Y]}
+  uv.setXY(k,(x0+.03+.94*u)/4,(y0+.03+.94*v)/4)}}return g}
+const add=(g,geo,cell,x=0,y=0,z=0,rx=0,ry=0,rz=0,size,fit)=>{const m=new T.Mesh(dress(geo,cell,size,fit),mat());m.position.set(x,y,z);m.rotation.set(rx,ry,rz);g.add(m);return m};
+const slab=(w,h,d,r=Math.min(w,h,d)*.2)=>alongX([[-w/2,0,h/2-r,d/2-r,.0004],[-w/2+r,0,h/2,d/2,r],[w/2-r,0,h/2,d/2,r],[w/2,0,h/2-r,d/2-r,.0004]],.6,2);
+const rod=(r,h,n=16,r2=r)=>new T.CylinderGeometry(r2,r,h,n);
+const done=g=>{shade(g);bake(g);return g};
+
+/* the rack door: thin perforated steel with folded edges, .62 by .85 as before */
+let sheetM,sheetG;
+const sheetMat=()=>sheetM??=new T.MeshStandardMaterial({...maps(248,340,(g,w,h,ch)=>{const I=(...a)=>ink(ch,...a),bare=(a,b)=>I('176,174,166',.4,.65,96,rr(a,b));
+ g.fillStyle=I('88,94,96',.62,.1,128);g.fillRect(0,0,w,h);for(let i=0;i<26;i++)blot(g,rr(0,w),rr(0,h),rr(20,80),I(R1()<.5?'52,56,58':'118,122,120',rr(.45,.85),.1,128,rr(.12,.32)));speck(g,0,0,w,h,9000,.7,I('24,26,27',.75,.2,118,.16));speck(g,0,0,w,h,5000,.6,I('128,132,130',.5,.3,138,.1));
+ // dust and grime low down
+ {const q=g.createLinearGradient(0,h*.62,0,h);q.addColorStop(0,I('96,88,74',.95,0,128,0));q.addColorStop(1,I('96,88,74',.95,0,128,.34));g.fillStyle=q;g.fillRect(0,0,w,h)}
+ // folds and seams
+ g.strokeStyle=I('22,24,25',.8,.1,60,.75);g.lineWidth=1.2;g.strokeRect(20.5,20.5,w-41,h-41);g.strokeStyle=I('112,117,117',.45,.4,170,.5);g.lineWidth=.6;g.strokeRect(21.8,21.8,w-43.6,h-43.6);
+ // scratches through the paint
+ for(let i=0;i<150;i++)scratch(g,rr(0,w),rr(0,h),rr(3,34),rr(.2,.7),R1()<.65?bare(.35,.9):I('20,22,23',.8,.1,100,.5));for(const[x,y,a]of[[60,96,.5],[158,214,-.7],[92,250,.35],[184,74,2.2]])for(let k=0;k<7;k++)scratch(g,x+rr(-7,7),y+rr(-7,7),rr(26,70),rr(.4,1.2),bare(.5,.95),a+rr(-.07,.07));
+ for(const[x,y]of[[172,90],[60,218],[144,282],[40,38]])for(let k=0;k<26;k++){g.fillStyle=k%3?bare(.5,.9):I('92,56,34',.92,.1,90,.7);g.beginPath();g.ellipse(x+rr(-9,9),y+rr(-9,9),rr(.4,2.6),rr(.3,1.4),rr(0,3),0,7);g.fill()}
+ // paint worn off along the edges
+ for(let i=0;i<520;i++){const s=R1()*2*(w+h),q=rr(0,1)**3*7,l=rr(1,9),t=rr(.5,2);let x,y,v=0;if(s<w)[x,y]=[s,q];else if(s<2*w)[x,y]=[s-w,h-q];else if(s<2*w+h)[x,y,v]=[q,s-2*w,1];else[x,y,v]=[w-q,s-2*w-h,1];g.fillStyle=R1()<.8?bare(.35,.95):I('94,58,36',.95,.1,100,.6);v?g.fillRect(x-t/2,y,t,l):g.fillRect(x,y-t/2,l,t)}
+ // plain band in the middle: old asset label and rack number
+ g.fillStyle=I('168,165,150',.7,0,150);g.fillRect(30,157,44,24);if(ch==0){g.fillStyle='#2c3032';g.font='700 9px sans-serif';g.fillText('R14 U22',33,167);for(let k=0;k<19;k++)g.fillRect(33+k*2,170,rr(.4,1.5),8);blot(g,70,178,16,'rgba(70,58,42,.55)')}scratch(g,28,176,40,1,bare(.8,.9),-.3);
+ // status lights, off, one still faintly on
+ g.fillStyle=I('20,22,23',.5,0,90);g.fillRect(98,7,52,6.5);for(let k=0;k<7;k++){g.fillStyle=k==4?I('96,150,112',.3,0,170):I('48,60,54',.25,0,170);g.beginPath();g.arc(102.5+k*7.2,10.2,1.5,0,7);g.fill()}
+ // the holes
+ for(const[y0,y1]of[[29,147],[193,312]]){let r=0;for(let y=y0;y<y1;y+=6.6,r++)for(let x=29+(r%2)*3.8;x<w-28;x+=7.6){g.strokeStyle=I('126,130,128',.42,.7,92,.55);g.lineWidth=.8;g.beginPath();g.arc(x,y+.35,2.75,0,7);g.stroke();g.strokeStyle=I('18,20,21',.8,.2,80,.6);g.lineWidth=.6;g.beginPath();g.arc(x,y-.35,2.8,3.3,6.1);g.stroke();
+  if(ch==0){g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.beginPath();g.arc(x,y,2.45,0,7);g.fill();g.globalCompositeOperation='source-over'}}}
+}),roughness:1,metalness:1,bumpScale:.003,alphaTest:.5,envMapIntensity:.75});
+const dents=[[.13,.19,.055,.02],[-.17,-.12,.04,.015],[.06,-.29,.075,.022],[-.2,.31,.05,.012],[.31,-.43,.1,.03],[-.31,.43,.07,.014]],dent=(x,y)=>dents.reduce((s,[a,b,q,d])=>s-d*Math.exp(-((x-a)**2+(y-b)**2)/(q*q)),0)+.004*Math.sin(x*7+y*5);
+function sheet(){if(sheetG)return sheetG;const line=(H,n)=>{const e=[[-H,-.035],[-H,.012],[-H+.0025,.024],[-H+.009,.031],[-H+.044,.031],[-H+.05,.025]],i=[];for(let k=1;k<n;k++)i.push([(-H+.05)+(2*H-.1)*k/n,.025]);return[...e,...i,...e.slice().reverse().map(([a,b])=>[-a,b])]},X=line(.31,16),Y=line(.425,22),P=[],U=[];
+ const pt=(i,j,o)=>{const[x,a]=X[i],[y,b]=Y[j],z=Math.min(a,b),s=(.031-z)*.55,ux=x-Math.sign(x)*(a<.02?s:0),uy=y-Math.sign(y)*(b<.02?s:0);return[x*(1-o*5),y*(1-o*4),z+dent(x,y)*(z>0?1:.6)-o,ux/.62+.5,uy/.85+.5]};
+ for(const[o,flip]of[[0,0],[.002,1]])for(let i=0;i<X.length-1;i++)for(let j=0;j<Y.length-1;j++){const a=pt(i,j,o),b=pt(i+1,j,o),c=pt(i+1,j+1,o),d=pt(i,j+1,o);for(const q of flip?[a,c,b,a,d,c]:[a,b,c,a,c,d]){P.push(q[0],q[1],q[2]);U.push(q[3],q[4])}}
+ return sheetG=crease(P,U,.6)}
+function panel(g){g.add(new T.Mesh(sheet(),sheetMat()));
+ // pull handle on two feet, latch, hinge pins, and two stiffeners behind
+ for(const s of[-1,1]){add(g,slab(.03,.036,.012),BLACK,s*.085+.04,0,.03);add(g,rod(.0085,.036,10),BLACK,s*.085+.04,0,.049,Math.PI/2);add(g,rod(.0055,.006,6),EDGE,s*.085+.04,.0115,.0375,Math.PI/2);add(g,slab(.034,.76,.012),GREY,s*.14,0,.012)}
+ add(g,rod(.0095,.186,14),RUBBER,.04,0,.066,0,0,Math.PI/2);add(g,slab(.024,.085,.012),BLACK,.284,.0,.036);add(g,rod(.0085,.012,12),NICKEL,.284,.02,.044,Math.PI/2);add(g,slab(.014,.045,.008),EDGE,.284,-.012,.045);
+ for(const y of[-.32,.32])add(g,rod(.0085,.075,10),EDGE,-.3125,y,.018);
+ for(const x of[-.288,.288])for(const y of[-.4,.4])add(g,rod(.0075,.005,6),EDGE,x,y,.031+dent(x,y),Math.PI/2);
+ return g}
+const shieldMesh=()=>done(panel(new T.Group()));
+// on her arm it hangs from two webbing loops
+function armPanel(){const g=panel(new T.Group());for(const x of[-.075,.085]){const m=add(g,new T.TorusGeometry(.056,.004,6,22),WEB,x,0,-.052,0,Math.PI/2,0,.1,true);m.scale.set(1,1.1,5)}return done(g)}
+function backPanel(){const g=new T.Group(),p=panel(new T.Group());p.name='panel';p.scale.setScalar(.66);g.add(p);return done(g)}
+
+/* the tool: short sledge with a prying end, fibreglass handle and rubber grip. Same length as before from the fist up */
+function breakerMesh(){const g=new T.Group();
+ const G=[[-.085,0,.018,.018,.017],[-.08,0,.029,.027,.025],[-.06,0,.03,.028,.026],[-.045,0,.0225,.0215,.02]];for(let y=-.035;y<.24;y+=.018)G.push([y,0,.0225,.021,.02],[y+.004,0,.0245,.023,.022],[y+.011,0,.0245,.023,.022],[y+.014,0,.0225,.021,.02]);G.push([.25,0,.026,.024,.023],[.262,0,.026,.024,.023],[.266,0,.02,.018,.0175]);
+ add(g,alongY(G,.6,3),RUBBER);add(g,alongY([[.262,0,.019,.0165,.016],[.45,0,.0215,.0165,.0162],[.72,0,.023,.017,.0165]],.5,4),FIBRE);
+ add(g,alongY([[.615,0,.024,.019,.018],[.62,0,.029,.0235,.022],[.695,0,.031,.025,.0235],[.7,0,.031,.025,.0235]],.6,3),RUBBER);
+ // forged head: striking face to the right, prying end to the left
+ add(g,alongX([[.154,.755,.04,.04,.016],[.149,.755,.0465,.0465,.018],[.128,.755,.049,.049,.019],[.118,.755,.043,.043,.0165],[.06,.755,.042,.042,.0125],[.038,.755,.05,.043,.01],[-.034,.755,.05,.043,.01],[-.05,.755,.036,.041,.009],[-.085,.749,.017,.044,.006],[-.112,.738,.007,.047,.003],[-.122,.731,.0022,.047,.0012]],.86,3),STEEL,0,0,0,0,0,0,.26);
+ add(g,alongY([[.79,0,.021,.015,.014],[.812,0,.02,.0145,.0135],[.815,0,.017,.012,.011]],.6,4),FIBRE);add(g,slab(.03,.004,.005),EDGE,0,.8155,0);
+ return done(g)}
+// the same tool hanging in a webbing holster: metal clip over the waistband, sleeve round the handle
+function hipTool(){const g=new T.Group(),t=breakerMesh();t.scale.setScalar(.72);g.add(t);
+ const s=.72;add(g,alongY([[.31*s,0,.027,.023,.012],[.315*s,0,.03,.026,.013],[.6*s,0,.032,.027,.013],[.605*s,0,.03,.025,.012]],.6,3),WEB);
+ for(const y of[.35,.555])add(g,alongY([[y*s-.012,0,.0335,.0285,.014],[y*s+.012,0,.0335,.0285,.014]],.6,3),BLACK);
+ add(g,slab(.05,.17,.006),WEB,0,.47,-.029);add(g,slab(.03,.02,.006),EDGE,0,.52,-.034);return done(g)}
+
+/* the tagger: an industrial label applicator with a closed hand loop, a roll of labels on top and a rubber roller in front */
+function taggerMesh(){const g=new T.Group();
+ // lower half dark, upper half off-white, a dark seam between them; the front turns down to the roller
+ add(g,alongX([[-.072,.078,.018,.036,.014],[-.064,.078,.026,.044,.014],[.13,.078,.028,.05,.014],[.158,.074,.032,.05,.014],[.178,.066,.028,.049,.014],[.186,.062,.02,.045,.012]],.7,3),GREY);
+ add(g,alongX([[-.066,.106,.004,.043,.003],[.15,.107,.004,.0505,.003]],.6,2),BLACK);
+ add(g,alongX([[-.074,.126,.012,.034,.01],[-.064,.13,.022,.043,.014],[.02,.142,.034,.05,.016],[.115,.142,.034,.052,.016],[.15,.13,.028,.052,.016],[.182,.108,.024,.05,.014],[.204,.082,.02,.047,.012],[.21,.074,.012,.042,.01]],.7,3),WHITE);
+ // hand loop: grip at the back, guard in front of the fingers, joined below
+ add(g,alongY([[-.125,.012,.016,.017,.012],[-.118,.012,.022,.021,.014],[-.03,.02,.021,.02,.014],[.03,.022,.022,.021,.014],[.062,.022,.028,.026,.014]],.6,4),RUBBER);
+ add(g,alongX([[-.012,-.128,.009,.018,.007],[-.006,-.13,.013,.021,.009],[.11,-.13,.013,.021,.009],[.138,-.122,.013,.02,.009],[.144,-.12,.009,.016,.007]],.6,3),GREY);
+ add(g,alongY([[-.128,.13,.012,.018,.009],[-.02,.14,.011,.017,.009],[.056,.15,.016,.02,.01]],.6,3),GREY);
+ add(g,alongY([[-.028,.064,.006,.013,.005],[-.022,.066,.009,.0145,.006],[.02,.071,.009,.0145,.006],[.055,.066,.008,.0135,.005]],.6,3),BLACK);
+ // label roll between two cheeks
+ for(const s of[-1,1]){add(g,rod(.083,.004,34),GREY,.075,.2,s*.037,Math.PI/2);add(g,rod(.078,.0035,34),ROLL,.075,.2,s*.0365+s*.0035,Math.PI/2,0,0,.1);add(g,rod(.016,.006,6),BLACK,.075,.2,s*.043,Math.PI/2);add(g,slab(.05,.07,.006),GREY,.075,.155,s*.0425)}
+ add(g,rod(.0785,.07,34),ROLL,.075,.2,0,Math.PI/2);
+ // small screen towards the user, three keys, screws, nose roller
+ add(g,slab(.07,.013,.074,.004),BLACK,-.034,.162,0,0,0,.42);{const q=add(g,new T.PlaneGeometry(.058,.05),SCREEN,-.037,.1695,0,0,0,0,.1,true);q.rotation.set(-Math.PI/2,0,-Math.PI/2);q.rotation.order='YXZ';q.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(0,0,1),V(Math.cos(.42),Math.sin(.42),0),V(-Math.sin(.42),Math.cos(.42),0)))}
+ for(const s of[-1,1]){for(const[x,y]of[[-.05,.078],[.11,.078],[.165,.072]])add(g,rod(.0045,.003,8),BLACK,x,y,s*(x>.15?.049:x>0?.0495:.0445),Math.PI/2);const p=add(g,new T.PlaneGeometry(.05,.034),STICKER,.03,.077,s*.0485,0,s>0?0:Math.PI,0,.1,true);p.rotation.x=0;for(let k=0;k<4;k++)add(g,slab(.022,.0025,.003,.0005),BLACK,.13,.119+k*.0045,s*.0515)}
+ add(g,rod(.0175,.084,18),RUBBER,.2,.042,0,Math.PI/2);for(const s of[-1,1])add(g,slab(.034,.022,.006),BLACK,.19,.047,s*.046);
+ // the pink: a tag peeling off under the roller and a light bar on each side
+ const pink=glow(0xff2f92);box(g,.05,.0025,.062,pink,.222,.022,0).rotation.z=-.45;for(const s of[-1,1])box(g,.062,.007,.004,pink,.105,.0935,s*.0515);
+ return done(g)}
+
+/* a cut steel key on a split ring with a written tag; about twice life size when she holds it up */
+function keyMesh(hang){const g=new T.Group(),s=new T.Shape();s.moveTo(-.0055,.02);s.lineTo(-.0055,.098);s.lineTo(-.002,.104);s.lineTo(.0015,.104);for(const[x,y]of[[.0055,.098],[.0055,.094],[.002,.09],[.002,.087],[.0045,.083],[.0045,.08],[.0008,.076],[.0008,.072],[.0038,.068],[.0038,.064],[.0018,.06],[.0018,.057],[.0055,.052],[.0055,.036],[.0085,.036],[.0085,.031],[.0055,.031],[.0055,.02]])s.lineTo(x,y);
+ s.absarc(0,0,.0205,1.302,1.84,true);s.closePath();const h=new T.Path();h.absarc(0,-.011,.0048,0,7,true);s.holes.push(h);
+ add(g,new T.ExtrudeGeometry(s,{depth:.0032,bevelThickness:.0006,bevelSize:.0006,bevelSegments:1,curveSegments:14}),NICKEL,0,0,-.0016,0,0,0,.13);for(const k of[-1,1])add(g,slab(.002,.062,.0004,.0001),BLACK,-.0028,.066,k*.0023);
+ // on a hook the key hangs down beside its tag
+ if(hang)for(const m of g.children){m.applyMatrix4(new T.Matrix4().makeRotationZ(Math.PI+.16));m.position.x+=.012;m.position.y-=.038;m.position.z+=.007}
+ for(const o of[0,.0016])add(g,new T.TorusGeometry(.015,.001,6,26),EDGE,-.005+o*.5,-.0225,o,0,1.1,0,.05);
+ const t=new T.Group();add(t,slab(.044,.062,.005,.002),REDP);for(const k of[-1,1])add(t,new T.PlaneGeometry(.036,.044),LABEL,0,-.005,k*.0027,0,k>0?0:Math.PI,0,.1,true);add(t,new T.TorusGeometry(.0045,.0013,6,14),EDGE,0,.024,.0024,0,0,0,.05);if(hang)add(g,rod(.003,.05,8),EDGE,-.004,-.0095,.012,Math.PI/2);t.position.set(-.016,-.066,.004);t.rotation.z=-.14;g.add(t);t.updateMatrix();for(const m of t.children.slice()){m.applyMatrix4(t.matrix);g.add(m)}g.remove(t);
+ return done(g)}
+
+/* Marcus's staff card on a lanyard */
+function badgeMesh(){const g=new T.Group(),t=tex(108,172,(g,w,h)=>{g.fillStyle='#c9c6ba';g.fillRect(0,0,w,h);g.fillStyle='#2f5a6b';g.fillRect(0,0,w,34);g.fillStyle='#d8d8cf';g.font='700 11px sans-serif';g.textAlign='center';g.fillText('DATA CENTER',w/2,25);g.fillStyle='#8d9a9c';g.fillRect(27,42,54,62);
+  g.fillStyle='#59636a';g.beginPath();g.ellipse(54,106,25,18,0,Math.PI,0);g.fill();g.fillStyle='#7d5540';g.fillRect(48,78,12,14);g.beginPath();g.ellipse(54,68,11.5,14.5,0,0,7);g.fill();g.fillStyle='#211a17';g.beginPath();g.ellipse(54,60,12.5,9,0,Math.PI,0);g.fill();g.fillRect(41.5,58,3,10);g.fillRect(63.5,58,3,10);g.beginPath();g.ellipse(54,78,8,4.5,0,0,Math.PI);g.fill();g.fillStyle='#15100e';g.fillRect(48,66,3,1.6);g.fillRect(57,66,3,1.6);
+  g.fillStyle='#23282a';g.font='700 13px sans-serif';g.fillText('MARCUS WEBB',w/2,121);g.font='500 9px sans-serif';g.fillText('Senior technician',w/2,133);for(let x=16;x<92;x+=rnd(1.4,3.4))g.fillRect(x,143,rnd(.6,1.8),16);
+  for(let i=0;i<50;i++){g.strokeStyle=`rgba(${i%2?'255,255,250':'60,52,40'},${rnd(.08,.3)})`;g.lineWidth=rnd(.2,.6);const x=rnd(0,w),y=rnd(0,h);g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-26,26),y+rnd(-26,26));g.stroke()}g.strokeStyle='rgba(70,58,40,.5)';g.lineWidth=2;g.strokeRect(0,0,w,h)});
+ add(g,slab(.108,.172,.005,.0022),WHITE);const f=new T.Mesh(new T.PlaneGeometry(.103,.167),new T.MeshStandardMaterial({map:t,roughness:.42,envMapIntensity:.5}));f.position.z=.0027;g.add(f);
+ add(g,slab(.026,.012,.009),EDGE,0,.09,0);add(g,slab(.02,.022,.0045),WEB,0,.106,0);
+ // the ribbon drops over her hand and hangs behind the card
+ const q=new T.CatmullRomCurve3([[0,.114,0],[-.014,.122,-.012],[-.034,.09,-.026],[-.05,0,-.03],[-.056,-.12,-.03],[-.052,-.25,-.02],[-.04,-.33,-.016],[-.026,-.25,-.018],[-.022,-.1,-.026],[-.012,.03,-.026],[.006,.1,-.016],[0,.114,0]].map(a=>V(...a))),R=[];for(let i=0;i<=44;i++){const p=q.getPoint(i/44),d=q.getTangent(i/44),n=V(-d.y,d.x,0).normalize();R.push([[1,.0008],[1,-.0008],[-1,-.0008],[-1,.0008]].map(([a,b])=>p.clone().addScaledVector(n,a*.0065).add(V(0,0,b))))}
+ add(g,loft(R,.5),WEB);return done(g)}
+
+/* two straps that follow the vest: they take the bones of the nearest bit of cloth, so they move with it */
+let spots=null,slope=0;const XYZW=['getX','getY','getZ','getW'];const v0=V();
+function wearStraps(s){const vest=s.getObjectByName('vest'),geo=vest.geometry,p=geo.attributes.position,skin=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide})),ray=new T.Raycaster(),P=[],U=[],I=[],W=[],cell=[(WEB%4+.06)/4,(3-(WEB>>2)+.03)/4],hit=(c,d)=>{ray.set(c.clone().addScaledVector(d,.6),d.clone().negate());const h=ray.intersectObject(skin)[0];return h&&h.point};
+ const near=q=>{let b=9,n=0;for(let i=0;i<p.count;i++){const d=(p.getX(i)-q.x)**2+(p.getY(i)-q.y)**2+(p.getZ(i)-q.z)**2;if(d<b){b=d;n=i}}return n},si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,push=(q,u,v,n)=>{P.push(q.x,q.y,q.z);U.push(cell[0]+u*.22,cell[1]+v*.235);for(let k=0;k<4;k++){I.push(si[XYZW[k]](n));W.push(sw[XYZW[k]](n))}};
+ for(const k of[-1,1]){const pts=[],dir=[];const cast=(c,d)=>{d.normalize();const h=hit(c,d);if(h){pts.push(h);dir.push(d)}};
+  for(let i=-1;i<5;i++)cast(V(k*(.075+i*.005),1.02+i*.06,.03),V(0,0,-1));
+  for(let i=1;i<=16;i++){const a=(.1+i/16*2.75);cast(V(k*(.098+.012*Math.sin(a)),1.3,.03),V(0,Math.sin(a),-Math.cos(a)))}
+  for(let i=1;i<=16;i++){const u=i/16,a=.62+u*1.98;cast(V(0,1.235-.24*Math.sin(u*Math.PI/2),.03),V(k*Math.sin(a),0,Math.cos(a)))}
+  for(let n=0;n<3;n++){const o=pts.map(q=>q.clone());for(let i=1;i<pts.length-1;i++)pts[i].copy(o[i-1]).add(o[i+1]).addScaledVector(o[i],2).multiplyScalar(.25)}
+  const c=new T.CatmullRomCurve3(pts),N=70,row=[];for(let i=0;i<=N;i++){const q=c.getPoint(i/N),t=c.getTangent(i/N),f=i/N*(dir.length-1),a=Math.floor(f),d=dir[a].clone().lerp(dir[Math.min(a+1,dir.length-1)],f-a);d.addScaledVector(t,-d.dot(t)).normalize();const w=V().crossVectors(t,d),n=near(q);row.push([[-.018,.002],[-.0165,.0075],[.0165,.0075],[.018,.002]].map(([x,y])=>q.clone().addScaledVector(w,x).addScaledVector(d,y)));row.at(-1).n=n}
+  for(let i=0;i<N;i++)for(let j=0;j<3;j++){const A=row[i],B=row[i+1],v=i%12/12,e=v+1/12,u=j/3,f=u+1/3;for(const[q,x,y,n]of[[A[j],u,v,A.n],[A[j+1],f,v,A.n],[B[j+1],f,e,B.n],[A[j],u,v,A.n],[B[j+1],f,e,B.n],[B[j],u,e,B.n]])push(q,x,y,n)}
+  // adjuster buckle on the chest
+  {const i=40,q=row[i],o=V().add(q[1]).add(q[2]).multiplyScalar(.5),x=q[2].clone().sub(q[1]).normalize(),y=row[i+1][1].clone().sub(q[1]).normalize(),z=V().crossVectors(x,y),b=slab(.044,.028,.007,.002);b.applyMatrix4(new T.Matrix4().makeBasis(x,y,z).setPosition(o));dress(b,BLACK,.1);const e=b.attributes.position,uv=b.attributes.uv;for(let m=0;m<e.count;m++){P.push(e.getX(m),e.getY(m),e.getZ(m));U.push(uv.getX(m),uv.getY(m));for(let j=0;j<4;j++){I.push(si[XYZW[j]](q.n));W.push(sw[XYZW[j]](q.n))}}}}
+ const g=crease(P,U,.5);g.setAttribute('skinIndex',new T.Uint16BufferAttribute(I,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(W,4));const m=mat().clone();m.side=T.DoubleSide;const o=me.straps=new T.SkinnedMesh(g,m);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.name='straps';vest.parent.add(o);o.position.copy(vest.position);o.quaternion.copy(vest.quaternion);o.scale.copy(vest.scale);o.bind(vest.skeleton,vest.bindMatrix);
+ // the parts of her back that stick out furthest, band by band: the panel rests on these
+ spots=[];for(let y=.95;y<1.42;y+=.05)for(const[x0,x1,slack]of[[-.2,-.12,.018],[-.12,.12,0],[.12,.2,.018]]){let b=9,n=-1;for(let i=0;i<p.count;i++)if(p.getX(i)>=x0&&p.getX(i)<x1&&p.getY(i)>=y&&p.getY(i)<y+.05&&p.getZ(i)<b){b=p.getZ(i);n=i}if(n>=0)spots.push([n,slack])}spots.vest=vest}
+// lay the panel flat against her back: the straight edge that touches it at two points around the middle
+function fitPanel(dt){if(!spots)return;me.straps.visible=me.back.visible||me.shield.visible;if(!me.back.visible)return;const m=spots.vest,q=spots.map(([i,slack])=>{v0.fromBufferAttribute(m.geometry.attributes.position,i);m.boneTransform(i,v0);v0.applyMatrix4(m.matrixWorld);me.back.worldToLocal(v0);return[v0.y,v0.z-slack]});
+ let best=1e9,k=slope;for(const[y1,z1]of q)for(const[y2,z2]of q){if(y2-y1<.04)continue;const a=(z2-z1)/(y2-y1),b=z1-a*y1;if(b<best&&q.every(([y,z])=>z<=a*y+b+1e-4)){best=b;k=a}}
+ slope+=(k-slope)*Math.min(1,dt*14);const b=Math.max(...q.map(([y,z])=>z-slope*y)),p=me.back.getObjectByName('panel');p.rotation.x=Math.atan(slope);p.position.set(0,0,b).addScaledVector(V(0,-Math.sin(p.rotation.x),Math.cos(p.rotation.x)),.014)}
+
+/* the same items, small, for the bag */
+const PIC={
+ badge:'<path d="M15 2l7 9 7-9" fill="none" stroke="#4a5358" stroke-width="3"/><rect x="19" y="8" width="6" height="5" rx="1" fill="#9a9c98"/><rect x="10" y="12" width="24" height="30" rx="2.500" fill="#cfccc0"/><path d="M10 14.500a2.500 2.500 0 0 1 2.500-2.500h19a2.500 2.500 0 0 1 2.500 2.500V19H10z" fill="#3a6b7e"/><rect x="17" y="21" width="10" height="11" fill="#8d9a9c"/><circle cx="22" cy="25" r="2.600" fill="#7d5540"/><path d="M17.500 32c0-5 9-5 9 0z" fill="#4c565c"/><path d="M14 35.500h16M16 38.700h12" stroke="#4d5658" stroke-width="1.600"/>',
+ tool:'<path d="M8 40L27 15" stroke="#a8803a" stroke-width="4.200"/><path d="M7 41l9.500-12.500" stroke="#1d2022" stroke-width="6" stroke-linecap="round"/><path d="M23 20.500l3-4" stroke="#1d2022" stroke-width="6"/><path d="M14.500 5.500l8 1 4.500 2.500 9.500 7 1.500-1 4 3-6 8.500-4-3 .500-2-9.500-7-3-4z" fill="#8f918d"/><path d="M27 9l9.500 7 1.500-1 4 3" fill="none" stroke="#c5c6c1" stroke-width="1.200"/>',
+ shield:'<rect x="8" y="2" width="28" height="40" rx="1.500" fill="#4b5256" stroke="#8b9092" stroke-width="1.400"/><rect x="11.500" y="5.500" width="21" height="33" fill="#3a4043"/><g stroke="#121617" stroke-width="2.100" stroke-linecap="round" stroke-dasharray="0 3.400"><path d="M13.500 8h18M15.200 11h16M13.500 14h18M13.500 29.500h18M15.200 32.500h16M13.500 35.500h18"/></g><path d="M17 22h12" stroke="#151819" stroke-width="3" stroke-linecap="round"/><path d="M9 9l6 5M29 34l6-4" stroke="#a7aaa6" stroke-width=".9"/>',
+ key:'<g fill="none" stroke="#8c8f8d" stroke-width="1.500"><circle cx="17" cy="19" r="5"/></g><path d="M25 20a6 6 0 1 1 3.500-10.300L41 9.500l1 2-2 2-1.500-1.200-1.800 1.200-1.500-1.200-1.800 1.200-4 .500A6 6 0 0 1 25 20zM22 16.500a1.700 1.700 0 1 0-.1-3.400 1.700 1.700 0 0 0 .1 3.400z" fill="#b4b6b2" fill-rule="evenodd"/><g transform="rotate(14 12 32)"><rect x="4" y="22" width="15" height="19" rx="2" fill="#7a2f28"/><rect x="6" y="27" width="11" height="12" fill="#d6d0bc"/><path d="M8 31h7M8 35h7" stroke="#33364a" stroke-width="1.500"/></g>',
+ tagger:'<circle cx="26" cy="13" r="10" fill="#cfcabc"/><circle cx="26" cy="13" r="6.500" fill="none" stroke="#aaa594"/><circle cx="26" cy="13" r="3.500" fill="#866a4a"/><rect x="6" y="9" width="10" height="8" rx="1.500" fill="#23282a"/><rect x="7.500" y="10.500" width="7" height="4.500" fill="#7f9485"/><path d="M4 17h31l5 5v2H4z" fill="#b5b3a8"/><path d="M4 24h36l-2 4H6z" fill="#4a5054"/><path d="M11 28v11h14V28" fill="none" stroke="#33383b" stroke-width="4" stroke-linejoin="round"/><path d="M36 28.500l7 2" stroke="#ff2f92" stroke-width="3"/><path d="M20 24.500h11" stroke="#ff2f92" stroke-width="1.800"/>'};
+return{shieldMesh,armPanel,backPanel,breakerMesh,hipTool,taggerMesh,keyMesh,badgeMesh,wearStraps,fitPanel,PIC}})();
+const toolMesh=breakerMesh;
 function hero(){const g=new T.Group(),weave=tex(32,32,(g,w,h)=>{g.fillStyle='#999';g.fillRect(0,0,w,h);for(let i=0;i<w;i+=2)for(let j=0;j<h;j+=2){g.fillStyle=(i+j)%4?'#bbb':'#666';g.fillRect(i,j,1.6,1.6)}},16,9),cloth={bumpMap:weave,bumpScale:.0015,roughness:.88,envMapIntensity:.35};
  const coat=L(0xe8a526,cloth),trim=L(0xf4f1df,{emissive:0x8a8d78,roughness:.3}),vest=L(0xd5531f,cloth),pants=L(0x2b4167,cloth),skin=L(0xb8734a,{roughness:.6,envMapIntensity:.4}),hair=L(0x24140f,{roughness:.42}),boot=L(0x33231b,{roughness:.5});const o={g};
  o.body=new T.Group();o.body.position.y=.8;g.add(o.body);const B=o.body;
@@ -5111,9 +5460,7 @@ const me=hero(), P={p:V(-2.6,0,6.4),f:Math.PI/2,walk:0,sw:0,hitDone:false,roll:0
 const goals=['Leave the break room','Look around the main hall','Find a badge. The rows are past the glass','Search the rows for a badge. Stay out of the light','Get back to the glass door','Open the glass door','Open the gate with the badge','Walk through the gate'];
 const keys={},hit={};
 let had=[false,false,false];
-const ICONS=[['Badge','','<path d="M16 3l6 10 6-10" fill="none" stroke="#4fb3d9" stroke-width="3"/><rect x="7" y="12" width="30" height="27" rx="4" fill="#f4f1e6"/><rect x="7" y="12" width="30" height="7" rx="3" fill="#2f7fa3"/><circle cx="17" cy="26" r="4" fill="#b8734a"/><path d="M10.500 36c0-7 13-7 13 0z" fill="#e2701f"/><path d="M27 25h7M27 30h7" stroke="#7d8f94" stroke-width="2"/>'],
- ['Tool','J','<path d="M9 37L27 15" stroke="#e2701f" stroke-width="6" stroke-linecap="round"/><path d="M9 37l6-7.500" stroke="#1b262b" stroke-width="7" stroke-linecap="round"/><path d="M20 9l5-5 14 12-4 6-5-3-3 3-8-7z" fill="#c3d0d3"/>'],
- ['Shield','K','<rect x="9" y="3" width="26" height="38" rx="4" fill="#3d5b68" stroke="#a9bcc2" stroke-width="2"/><path d="M14 11h16M14 25h16" stroke="#62f0c0" stroke-width="4"/><path d="M14 18h16M14 32h16" stroke="#a9b8bb" stroke-width="4"/>']];
+const ICONS=[['Badge','',PIC.badge],['Tool','J',PIC.tool],['Shield','K',PIC.shield]];
 function hud(){$('cells').innerHTML=[0,1,2,3].map(i=>`<svg viewBox="0 0 24 22" class="${i<hp?'on':''}"><path d="M12 20.5C5 15 1.5 11.500 1.500 7.300A5.300 5.300 0 0 1 12 5.200 5.300 5.300 0 0 1 22.500 7.300C22.500 11.500 19 15 12 20.500Z"/></svg>`).join('');$('cells').setAttribute('aria-label',`Health: ${hp} of 4 hearts`);$('goal').textContent=stage==3&&badge?'Open the toolkit next to Marcus':goals[stage];for(const b of document.querySelectorAll('#touch [data-k=KeyJ],#touch [data-k=KeyK],#touch [data-k=KeyQ]'))b.classList.toggle('off',!armed);
  const have=[badge,armed,armed];renderBag([...ICONS.flatMap(([n,k,g],i)=>have[i]?[{n,k,g}]:[]),...itemSlots()]);had=have}
 function setStage(s){stage=s;if(s==7)loadNext().catch(()=>{});store.set('save',{level:1,stage:Math.min(s,6)});copied=[61,64,68,73,79,82,85,88][s];drawScreens();hud()}
@@ -5201,9 +5548,8 @@ let readerTried=false;
 const known=new Set(),found=(k,...l)=>{known.add(k);return l};
 const swing=(p,...l)=>()=>{p.on=!p.on;tone(p.on?240:180,.09,'triangle',.14,p.on?330:110);if(p==micro)microLight.visible=p.on;if(p.on)say(l.flat(),p==lockers[0]?spare:null)};
 const opens=(p,x,z,rad,what,...l)=>({x,z,r:rad,t:()=>(p.on?'Close ':'Open ')+what,f:swing(p,...l)});
-function keyMesh(){const g=new T.Group(),m=L(0xf2c14e,{metalness:.9,roughness:.25,emissive:0x2a1c00}),t=new T.Mesh(new T.TorusGeometry(.09,.024,10,28),m);g.add(t);box(g,.045,.3,.045,m,0,-.24,0);box(g,.1,.04,.04,m,.06,-.3,0);box(g,.07,.04,.04,m,.045,-.37,0);return g}
-const couchKey=keyMesh();couchKey.scale.setScalar(.45);couchKey.position.set(-4.22,1.48,9.5);box(couchKey,.3,.4,.02,L(0xf4f1e2),.12,-.62,.03);scene.add(couchKey);
-const spare=()=>{if(pieces.has(0))return;takePiece(0);give(keyMesh(),-.19,.36);say(Me('A key. The label says "Core: pause switch."'))};
+const couchKey=keyMesh(true);couchKey.scale.setScalar(.7);couchKey.rotation.y=Math.PI;couchKey.position.set(-4.26,1.44,9.52);scene.add(couchKey);
+const spare=()=>{if(pieces.has(0))return;takePiece(0);give(keyMesh(),-.19,.06);say(Me('A key. The label says "Core: pause switch."'))};
 const uses=[
  opens(lockers[0],-4.4,9.35,1.15,"Marcus's locker",Me('A photo of Marcus and Dana, laughing. "First week!"')),
  opens(lockers[1],-3.74,9.35,1.15,"Dana's locker",Me('Sticky notes. "Buy milk." "Call Mom." "Who ordered more robots?"')),
@@ -5224,7 +5570,7 @@ const uses=[
  {x:0,z:-22,r:2.3,t:()=>doorW.on?'Open door':null,f:()=>{if(!badge)say([['Door','Badge required.'],...Me("Locked. The rows go on forever.")]);else if(stage<5)say(Me("Not with that thing behind me."));else{doorW.on=false;lamp.material.color.set(0x54e0a0).multiplyScalar(2);lampH.material.color.set(0x54e0a0);sfx.door();if(stage<6)setStage(6)}}},
  {x:HX,z:-19,r:2,t:()=>hatches[0].on?'Crawl in':'Open the hatch',f:()=>!hatches[0].on?hatch(0):crawl(-19.6,Math.PI)},
  {x:HX,z:-25,r:2,t:()=>hatches[1].on?'Crawl in':'Open the hatch',f:()=>!hatches[1].on?hatch(1):badge&&!armed?say(Me('Marcus had a toolkit. I need it.')):crawl(-24.4,0)},
- {x:BX+.4,z:BZ,r:2.2,t:()=>badge?null:'Search',f:()=>{badge=true;hud();const c=new T.Group();box(c,.42,.28,.04,L(0xf2efe2));box(c,.14,.16,.05,L(0x3f8fb0),-.1,0,.01);box(c,.14,.04,.05,dark,.08,.05,.01);give(c,0,.11);
+ {x:BX+.4,z:BZ,r:2.2,t:()=>badge?null:'Search',f:()=>{badge=true;hud();give(badgeMesh(),-.19,.08);
    say([['',"You got Marcus Webb's badge."],['Voice memo',"2:14 a.m. Fire alarm, but there's no fire. The doors won't open."]])}},
  {x:kit.position.x,z:kit.position.z,r:1.9,t:()=>badge&&!armed?'Open toolkit':null,f:()=>{armed=true;kit.children[0].material=dark;const g=new T.Group();const t=toolMesh();t.scale.setScalar(.72);t.position.set(-.19,-.1,0);const s=shieldMesh();s.scale.setScalar(.8);s.position.set(.27,.29,0);s.rotation.y=Math.PI;g.add(t,s);s.rotation.y=0;give(g,0,0);setStage(4);hp=4;hud();
    say([['','You got a cable tool, and a rack panel for a shield.'],['',touch?'Swing attacks. Hold Shield to block. Target locks on.':'Click or J: swing. K or right click: block. Q: lock on.'],...D("I'm sorry about Marcus. His badge opens the glass door. Come back.")])}}
@@ -5236,7 +5582,7 @@ function crawl(z,f){mode='crawl';P.p.set(HX,-1.1,z);yaw=f;pitch=0;P.f=f;lock=nul
 /* ---------- odd things you pick up: 0 a key, 1 a screwdriver ---------- */
 const store={get(k){try{return JSON.parse(localStorage.getItem('si-'+k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem('si-'+k):localStorage.setItem('si-'+k,JSON.stringify(v))}catch(e){}}};
 const pieces=window.siItems=window.siItems||new Set(store.get('items')||[]);
-const ITEMS=[['Key','<g fill="none" stroke="#f2c14e" stroke-width="4.500" stroke-linecap="round"><circle cx="22" cy="12" r="7"/><path d="M22 19v20M22 32h7M22 38h5"/></g>'],['Driver','<path d="M22 4v20" stroke="#c3d0d3" stroke-width="4"/><path d="M19 3h6" stroke="#c3d0d3" stroke-width="3"/><rect x="16" y="23" width="12" height="18" rx="5" fill="#d8402f"/>']];
+const ITEMS=[['Key',PIC.key],['Driver','<path d="M22 4v20" stroke="#c3d0d3" stroke-width="4"/><path d="M19 3h6" stroke="#c3d0d3" stroke-width="3"/><rect x="16" y="23" width="12" height="18" rx="5" fill="#d8402f"/>']];
 // every push on the player goes in short steps, so nothing can shove her through a wall
 function shift(p,dx,dz){const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.1));for(let i=0;i<n;i++){p.x+=dx/n;p.z+=dz/n;push(p,.36)}}
 // the headlamp stops at whatever it hits
@@ -5344,7 +5690,7 @@ function crawling(dt){const[ix,iy]=axes();if(keys.ArrowLeft)yaw+=dt*2;if(keys.Ar
  if(P.p.z>-18.7){hatch(0);P.p.set(HX,0,-17.4);P.f=yaw=0;mode='play';pitch=.2}
  if(P.p.z<-25.3){hatch(1);P.p.set(HX,0,-26.5);P.f=yaw=Math.PI;mode='play';pitch=.2;if(stage<3){setStage(3);say(D("The cleaners only see what their light touches. One touch and you're done, but they're slow. Run.","Marcus was working around aisles 6 and 7, about three blocks in."))}}}
 /* ---------- hero model: recorded animations blended by what the player is doing ---------- */
-let H=null;const UP=V(0,1,0);
+let H=null;const UP=V(0,1,0),LIFT=.033;
 function soften(geo){const p=geo.attributes.position,n=geo.attributes.normal,m={},o=new Float32Array(p.count*3);for(let i=0;i<p.count;i++)(m[[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(5))]??=[]).push(i);
  const a=V(),b=V(),c=V();for(const l of Object.values(m))for(const i of l){a.fromBufferAttribute(n,i);c.set(0,0,0);for(const k of l){b.fromBufferAttribute(n,k);if(a.dot(b)>.45)c.add(b)}c.normalize().toArray(o,i*3)}geo.setAttribute('normal',new T.BufferAttribute(o,3))}
 function loadHero(){new T.GLTFLoader().parse(Uint8Array.from(atob(HERO),q=>q.charCodeAt(0)).buffer,'',g=>{const s=g.scene,mats={},bone={};
@@ -5354,9 +5700,9 @@ function loadHero(){new T.GLTFLoader().parse(Uint8Array.from(atob(HERO),q=>q.cha
  s.updateMatrixWorld(true);const q0={},d0={},next={UpperArm:'LowerArm',LowerArm:'Hand',Hand:'Middle1',UpperLeg:'LowerLeg',LowerLeg:'Foot'};for(const k of NAPBONES){q0[k]=bone[k].getWorldQuaternion(new T.Quaternion());const n=next[k.slice(0,-1)];if(n)d0[k]=bone[n+k.at(-1)].getWorldPosition(V()).sub(bone[k].getWorldPosition(V())).normalize()}
  // tool in the right fist, shield strapped to the left forearm, lamp on the helmet
  const at=(o,b,off,x,y,z)=>{o.position.copy(bone[b].getWorldPosition(V())).add(off);o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));s.add(o);o.updateMatrixWorld(true);bone[b].attach(o);shade(o);bake(o);return o};
- const tl=toolMesh();tl.scale.setScalar(.72);me.tool=at(tl,'HandR',V(-.06,-.018,-.096),V(-.961,0,-.276),V(-.276,0,.961),V(0,1,0));const bk=shieldMesh();bk.scale.setScalar(.66);me.back=at(bk,'Chest',V(0,1.13,-.14).sub(bone.Chest.getWorldPosition(V())),V(-1,0,0),UP,V(0,0,-1));const sd=shieldMesh();sd.scale.setScalar(.86);me.shield=at(sd,'LowerArmL',V(.13,.075,0),V(-1,0,0),V(0,0,1),V(0,1,0));
+ const tl=toolMesh();tl.scale.setScalar(.72);me.tool=at(tl,'HandR',V(-.06,-.018,-.096),V(-.961,0,-.276),V(-.276,0,.961),V(0,1,0));me.back=at(backPanel(),'Chest',V(0,1.13,-.14).sub(bone.Chest.getWorldPosition(V())),V(-1,0,0),UP,V(0,0,-1));wearStraps(s);const sd=armPanel();sd.scale.setScalar(.86);me.shield=at(sd,'LowerArmL',V(.13,.075,0),V(-1,0,0),V(0,0,1),V(0,1,0));
  const hat=keep(new T.Group()),skin=s.getObjectByName('hat'),shell=new T.Mesh(skin.geometry,skin.material),lens=me.lens=new T.Group();skin.removeFromParent();shell.position.set(0,-1.677,-.02);hat.add(shell,lens);box(hat,.05,.045,.05,dark,0,.026,.12);box(hat,.085,.06,.05,dark,0,.026,.142);lens.position.set(0,.026,.16);box(lens,.06,.04,.02,glow(0xfff6cf));halo(lens,0xffedb0,.26,0,0,.024,.6);me.hat=at(hat,'Head',V(0,.141,.042),V(1,0,0),UP,V(0,0,1));
- s.position.z=-.05;for(const o of[me.body,me.ll,me.rl])o.visible=false;me.g.add(s);
+ s.position.set(0,LIFT,-.05);for(const o of[me.body,me.ll,me.rl])o.visible=false;me.g.add(s);
  const mix=new T.AnimationMixer(s),act={};for(const c of g.animations){const a=act[c.name]=mix.clipAction(c);a.play();a.setEffectiveWeight(c.name=='Idle_Loop'?1:0);if(/Attack|Roll|Death|Hit|Exit/.test(c.name)){a.setLoop(T.LoopOnce);a.clampWhenFinished=true;a.paused=true}}
  H={mix,act,bone,q0,d0,clip:{},w:{Idle_Loop:1},one:null,guard:0,hold:0}},e=>console.warn('hero model',e))}
 function once(n,from,speed,to){if(!H)return;H.one={n,t:from,speed,to};H.w[n]=Math.max(H.w[n]||0,.35)}
@@ -5379,7 +5725,7 @@ function limbTo(up,low,end,t,pole,back,w){const at=k=>me.g.worldToLocal(H.bone[k
 function napPose(){const w=clamp((UP_AT-.25-P.nap)/(UP_AT-.25-SIT_AT),0,1);if(!w)return;
  let i=0;while(i<NAP.length-2&&P.nap>NAP[i+1][0])i++;const A=NAP[i],B=NAP[i+1],u=clamp((P.nap-A[0])/(B[0]-A[0]),0,1),e=u*u*(3-2*u),r=A.map((v,k)=>v+(B[k]-v)*e),p=k=>V(r[k],r[k+1],r[k+2]);
  const q=LYING.clone().slerp(new T.Quaternion(),r[1]),X=V(1,0,0).applyQuaternion(q),F=V(0,0,1).applyQuaternion(q),bend=a=>q.clone().multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),a)),b=r[5]+Math.sin(time*1.6)*.012;
- H.bone.Hips.position.lerp(p(2).add(V(0,0,.05)),w);me.g.updateMatrixWorld(true);['Hips','Abdomen','Torso','Chest'].forEach((k,n)=>put(k,bend(b*n/3),w));put('Neck',bend(b+r[6]/2),w);put('Head',bend(b+r[6]),w);
+ H.bone.Hips.position.lerp(p(2).add(V(0,-LIFT,.05)),w);H.bone.Hips.position.y+=.03*Math.sin(Math.PI*clamp((P.nap-2.65)/.35,0,1));me.g.updateMatrixWorld(true);['Hips','Abdomen','Torso','Chest'].forEach((k,n)=>put(k,bend(b*n/3),w));put('Neck',bend(b+r[6]/2),w);put('Head',bend(b+r[6]),w);
  [['L',1,7,13],['R',-1,10,16]].forEach(([s,k,h,f])=>{const side=X.clone().multiplyScalar(k);
   limbTo('UpperArm'+s,'LowerArm'+s,'Hand'+s,p(h),side.clone().multiplyScalar(.7).addScaledVector(F,-.6),[side,side.clone().add(UP)],w);
   const d=p(h).sub(me.g.worldToLocal(H.bone['LowerArm'+s].getWorldPosition(V())));d.y=0;aim('Hand'+s,d,UP,w);
@@ -5396,7 +5742,7 @@ function animate(dt){lampTick(dt);const o=H.one,play=mode=='play',m=play?P.movin
  if(H.guard>.01||H.hold>.01){me.g.updateMatrixWorld(true);aim('UpperArmL',[.25,-.35,.9],[.6,.6,0],H.guard);aim('LowerArmL',[-.9,.35,.3],[.25,0,1],H.guard);
   aim('UpperArmL',[.35,1,.1],[-1,0,0],H.hold);aim('LowerArmL',[-.3,1,.1],[-1,0,0],H.hold);aim('UpperArmR',[-.35,1,.1],[1,0,0],H.hold);aim('LowerArmR',[.3,1,.1],[1,0,0],H.hold)}}
 let mv=0,rise=0;
-const underfoot=()=>mode=='crawl'?0:hatches.some(h=>h.k<.05&&Math.abs(P.p.x-HX)<.75&&Math.abs(P.p.z-h.z)<.75)?.09:steam.some(v=>Math.abs(P.p.x-v.x)<.6&&Math.abs(P.p.z-v.z)<.6)?.055:0;
+const underfoot=()=>mode=='crawl'?0:hatches.some(h=>h.k<.05&&Math.abs(P.p.x-HX)<.75&&Math.abs(P.p.z-h.z)<.75)?.057:steam.some(v=>Math.abs(P.p.x-v.x)<.6&&Math.abs(P.p.z-v.z)<.6)?.022:0;
 function pose(dt){const g=me.g,b=me.body;g.position.copy(P.p);rise+=(underfoot()-rise)*Math.min(1,dt*20);g.position.y+=rise;g.rotation.y=P.f;g.visible=mode!='crawl'&&mode!='title'&&!(P.inv>0&&P.roll<=0&&time*14%2<1&&mode=='play');me.tool.visible=me.shield.visible=armed&&!P.hold;
  const play=mode=='play';mv+=((play?P.moving||0:0)-mv)*Math.min(1,dt*11);const m=mv;P.walk+=dt*10.5*m;const S=Math.sin(P.walk),C=Math.cos(P.walk),br=Math.sin(time*2)*(1-m);
  const j=(q,x,y,z,k)=>{const e=Math.min(1,dt*22);q.rotation.x+=(x-q.rotation.x)*e;q.rotation.y+=(y-q.rotation.y)*e;q.rotation.z+=(z-q.rotation.z)*e;if(k!==undefined)q.low.rotation.x+=(k-q.low.rotation.x)*e};
@@ -5410,7 +5756,7 @@ function pose(dt){const g=me.g,b=me.body;g.position.copy(P.p);rise+=(underfoot()
  if(!(P.sw>0))me.trail.material.opacity=0;if(!H)me.shield.rotation.x=P.shield?1.5:.2;
  const e=Math.min(1,dt*18);b.position.y+=(hip-b.position.y)*e;b.rotation.x+=(lean-b.rotation.x)*e;b.rotation.y=sw||tw;b.rotation.z=S*.03*m;
  me.head.rotation.set(-lean*.6+(P.hold?-.3:0),-(sw||tw)*.7+Math.sin(time*.7)*.12*(1-m),0);me.tail.rotation.x=.15+m*.5+Math.abs(C)*.25*m;
- if(H){animate(dt);me.g.updateMatrixWorld(true);me.beam.position.copy(me.lamp.position.copy(me.g.worldToLocal(me.lens.getWorldPosition(V()))));if(P.hold){const[l,r]=['Middle2L','Middle2R'].map(k=>me.g.worldToLocal(H.bone[k].getWorldPosition(V())));P.hold.position.copy(l).add(r).multiplyScalar(.5);P.hold.rotation.y=Math.atan2(r.z-l.z,l.x-r.x)}}}
+ if(H){animate(dt);me.g.updateMatrixWorld(true);fitPanel(dt);me.beam.position.copy(me.lamp.position.copy(me.g.worldToLocal(me.lens.getWorldPosition(V()))));if(P.hold){const[l,r]=['Middle2L','Middle2R'].map(k=>me.g.worldToLocal(H.bone[k].getWorldPosition(V())));P.hold.position.copy(l).add(r).multiplyScalar(.5);P.hold.rotation.y=Math.atan2(r.z-l.z,l.x-r.x)}}}
 const cp=V(0,2,9),ct=V(0,1,0);let lift=0;
 function camera(dt){shake=calm?0:Math.max(0,shake-dt);const sx=rnd(-1,1)*shake*.12,sy=rnd(-1,1)*shake*.12;
  if(mode=='title'||mode=='end'){const t=time*.05;cam.position.set(Math.sin(t)*7,5.2,-20);cam.lookAt(Math.sin(t)*3,1.2,-60);return}
