@@ -4095,7 +4095,7 @@ function slim(){scene.traverse(o=>{const g=o.geometry;if(!g||o.isSkinnedMesh||o.
   const A=Object.values(g.attributes),n=p.count,I=A.map(a=>new Uint32Array(a.array.buffer,a.array.byteOffset,a.array.length)),S=A.map(a=>a.itemSize),size=1<<Math.ceil(Math.log2(n*2)),H=new Int32Array(size).fill(-1),from=new Uint32Array(n),ix=new Uint32Array(n);let k=0;
   for(let i=0;i<n;i++){let h=0;for(let a=0;a<I.length;a++)for(let j=0,s=S[a],q=i*s;j<s;j++)h=Math.imul(h^I[a][q+j],0x9E3779B1),h^=h>>>15;h&=size-1;
    for(;;h=h+1&size-1){const e=H[h];if(e<0){H[h]=k;from[k]=i;ix[i]=k++;break}let same=true;for(let a=0;a<I.length&&same;a++)for(let j=0,s=S[a],q=i*s,r=from[e]*s;j<s;j++)if(I[a][q+j]!=I[a][r+j]){same=false;break}if(same){ix[i]=e;break}}}
-  g.computeBoundingSphere();if(k>n*.8)return;g.dispose();for(const[name,a]of Object.entries(g.attributes)){const s=a.itemSize,b=new Float32Array(k*s);for(let i=0;i<k;i++)for(let j=0;j<s;j++)b[i*s+j]=a.array[from[i]*s+j];g.setAttribute(name,new T.BufferAttribute(b,s))}
+  g.computeBoundingSphere();g.computeBoundingBox();if(k>n*.8)return;g.dispose();for(const[name,a]of Object.entries(g.attributes)){const s=a.itemSize,b=new Float32Array(k*s);for(let i=0;i<k;i++)for(let j=0;j<s;j++)b[i*s+j]=a.array[from[i]*s+j];g.setAttribute(name,new T.BufferAttribute(b,s))}
   g.setIndex(new T.BufferAttribute(k<65536?new Uint16Array(ix):ix,1));for(const a of[g.index,...Object.values(g.attributes)])a.onUpload(gone)})}
 // paintings that were only used for other paintings, or for nothing
 function rest(){for(const t of drawn.splice(0))if(!t.hold)t.free()}
@@ -5246,7 +5246,7 @@ const rt0=(samples=0)=>new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples
 const main=rt0(matchMedia('(pointer:coarse)').matches?2:4),mirror=rt0(),b1=rt0(),b2=rt0(),b3=rt0(),b4=rt0();
 const mcam=new T.PerspectiveCamera();mcam.matrixAutoUpdate=false;
 const floorU={tR:{value:mirror.texture},res:{value:new T.Vector2()},px:{value:new T.Vector2()},on:{value:1}};
-let quality=1;
+const phone=matchMedia('(pointer:coarse)').matches;let quality=phone?.85:1;
 function size(){const w=R.domElement.clientWidth||innerWidth,h=R.domElement.clientHeight||innerHeight,k=Math.min(1.5,devicePixelRatio||1,1080/Math.min(w,h)*1.2)*quality,W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));
  R.setPixelRatio(1);R.setSize(W,H,false);main.setSize(W,H);mirror.setSize(W>>1,H>>1);b1.setSize(W>>2,H>>2);b2.setSize(W>>2,H>>2);b3.setSize(W>>4,H>>4);b4.setSize(W>>4,H>>4);
  floorU.res.value.set(W,H);floorU.px.value.set(2/W,2/H);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -5264,15 +5264,18 @@ const blit=(m,to)=>{quad.material=m;R.setRenderTarget(to);R.render(quadS,quadC)}
 function blur(src,tmp,out,w,h){pBlur.uniforms.t.value=src.texture;pBlur.uniforms.d.value.set(1.2/w,0);blit(pBlur,tmp);pBlur.uniforms.t.value=tmp.texture;pBlur.uniforms.d.value.set(0,1.2/h);blit(pBlur,out)}
 const noMirror=[];
 const darkLamp=new T.SpotLight(0,0);darkLamp.layers.enable(5);scene.add(darkLamp);
-function render(){darkLamp.visible=!me.g.visible;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;cam.updateMatrixWorld();
- const refl=quality>.55&&mode!='crawl';floorU.on.value=refl?1:0;
+// everything on the far side of the closed break room door: out of sight, and its shadows fall away from the room
+let hall=null,warming=false;const behindDoor=()=>{for(const m of noMirror)m.traverse(o=>{o.castShadow=false}); // these cast no shadow in the other rooms either, where shadows are drawn along with the reflection
+ const l=[],b=new T.Box3(),q=new T.Box3(),m=new T.Matrix4();scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh)return;const g=o.geometry;g.boundingBox||g.computeBoundingBox();b.makeEmpty();for(let i=0;i<(o.isInstancedMesh?o.count:1);i++){m.identity();if(o.isInstancedMesh)o.getMatrixAt(i,m);b.union(q.copy(g.boundingBox).applyMatrix4(m))}if(b.applyMatrix4(o.matrixWorld).max.z<-.5)l.push(o)});return l};
+function render(){const shut=!warming&&napW.on&&P.p.z>0&&mode!='title'&&mode!='end',gone=shut?(hall??=behindDoor()).filter(o=>o.visible):[];for(const o of gone)o.visible=false;darkLamp.visible=!me.g.visible;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;cam.updateMatrixWorld();
+ const refl=!shut&&quality>(phone?.75:.55)&&mode!='crawl';floorU.on.value=refl?1:0;
  if(refl){mcam.projectionMatrix.copy(cam.projectionMatrix);mcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse);mcam.matrix.makeScale(1,-1,1).multiply(cam.matrixWorld).multiply(new T.Matrix4().makeScale(-1,1,1));mcam.matrixWorldNeedsUpdate=true;
   const seenM=noMirror.filter(m=>m.visible);for(const m of seenM)m.visible=false;R.setRenderTarget(mirror);R.render(scene,mcam);for(const m of seenM)m.visible=true}
  R.setRenderTarget(main);R.render(scene,cam);
- blit(pBright,b1);blur(b1,b2,b1,b1.width,b1.height);blur(b1,b4,b3,b3.width,b3.height);pOut.uniforms.time.value=time%10;blit(pOut,null)}
+ blit(pBright,b1);blur(b1,b2,b1,b1.width,b1.height);blur(b1,b4,b3,b3.width,b3.height);pOut.uniforms.time.value=time%10;blit(pOut,null);for(const o of gone)o.visible=true}
 // lower the resolution, then the reflection, if the device can't keep up
 let slowN=0,slowT=0;
-function adapt(ms){if(ms>200)return;slowT+=ms;if(++slowN<45)return;const a=slowT/slowN;slowN=slowT=0;if(a>25&&quality>.45){quality*=.82;size()}}
+function adapt(ms){if(ms>200||P.nap<UP_AT){slowN=slowT=0;return}slowT+=ms;if(++slowN<45)return;const a=slowT/slowN;slowN=slowT=0;if(phone?a>36&&quality>.8:a>25&&quality>.45){quality*=phone?.75:.82;size()}}
 scene.add(new T.HemisphereLight(0xa9d8f0,0x24424f,.34));
 const sun=new T.DirectionalLight(0xffe6c8,.8);sun.position.set(4,10,6);scene.add(sun,sun.target);sun.castShadow=true;{const k=matchMedia('(pointer:coarse)').matches?1024:2048;sun.shadow.mapSize.set(k,k)}sun.shadow.bias=-.002;sun.shadow.normalBias=.04;
 Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:32});
@@ -5302,7 +5305,7 @@ function slim(){scene.traverse(o=>{const g=o.geometry;if(!g||o.isSkinnedMesh||o.
   const A=Object.values(g.attributes),n=p.count,I=A.map(a=>new Uint32Array(a.array.buffer,a.array.byteOffset,a.array.length)),S=A.map(a=>a.itemSize),size=1<<Math.ceil(Math.log2(n*2)),H=new Int32Array(size).fill(-1),from=new Uint32Array(n),ix=new Uint32Array(n);let k=0;
   for(let i=0;i<n;i++){let h=0;for(let a=0;a<I.length;a++)for(let j=0,s=S[a],q=i*s;j<s;j++)h=Math.imul(h^I[a][q+j],0x9E3779B1),h^=h>>>15;h&=size-1;
    for(;;h=h+1&size-1){const e=H[h];if(e<0){H[h]=k;from[k]=i;ix[i]=k++;break}let same=true;for(let a=0;a<I.length&&same;a++)for(let j=0,s=S[a],q=i*s,r=from[e]*s;j<s;j++)if(I[a][q+j]!=I[a][r+j]){same=false;break}if(same){ix[i]=e;break}}}
-  g.computeBoundingSphere();if(k>n*.8)return;g.dispose();for(const[name,a]of Object.entries(g.attributes)){const s=a.itemSize,b=new Float32Array(k*s);for(let i=0;i<k;i++)for(let j=0;j<s;j++)b[i*s+j]=a.array[from[i]*s+j];g.setAttribute(name,new T.BufferAttribute(b,s))}
+  g.computeBoundingSphere();g.computeBoundingBox();if(k>n*.8)return;g.dispose();for(const[name,a]of Object.entries(g.attributes)){const s=a.itemSize,b=new Float32Array(k*s);for(let i=0;i<k;i++)for(let j=0;j<s;j++)b[i*s+j]=a.array[from[i]*s+j];g.setAttribute(name,new T.BufferAttribute(b,s))}
   g.setIndex(new T.BufferAttribute(k<65536?new Uint16Array(ix):ix,1));for(const a of[g.index,...Object.values(g.attributes)])a.onUpload(gone)})}
 // paintings that were only used for other paintings, or for nothing
 function rest(){for(const t of drawn.splice(0))if(!t.hold)t.free()}
@@ -6034,7 +6037,7 @@ const nearFade=q=>{q.fragmentShader=q.fragmentShader.replace('#include <clipping
 function fadeHero(){faded=true;const mine=new Set,other=new Set,swap=new Map;me.g.traverse(o=>mine.add(o));scene.traverse(o=>{if(!mine.has(o)&&o.material)other.add(o.material)});
  for(const o of mine){const m=o.material;if(!m?.isMeshStandardMaterial||m.transparent)continue;if(!swap.has(m)){const c=other.has(m)?m.clone():m;c.onBeforeCompile=nearFade;c.needsUpdate=true;swap.set(m,c)}o.material=swap.get(m)}}
 function lampTick(dt){if(!faded)fadeHero();let d=.3;const s=Math.sin(P.f),c=Math.cos(P.f);for(;d<19;d+=.3){const x=P.p.x+s*d,z=P.p.z+c*d;if(walls.some(w=>w.on&&w.see&&!w.y0&&w.h>1.2&&x>w.x0&&x<w.x1&&z>w.z0&&z<w.z1))break}
- lampD=d<lampD?d:Math.min(d,lampD+dt*40);const far=lampD>=18.9?19:lampD+1.4;me.lamp.distance=far;me.lamp.intensity=1.8*Math.min(2.2,(1-Math.min(lampD,18)/19)/(1-Math.min(lampD,18)/far));me.beam.scale.z=Math.min(1,lampD/5);const on=!(P.nap<SIT_AT+.6);if(!on)me.lamp.intensity=0;me.beam.visible=on;if(me.lens)me.lens.visible=on;me.blob.material.opacity=P.nap<UP_AT?.55*clamp(P.nap-1.4,0,1):.55}
+ lampD=d<lampD?d:Math.min(d,lampD+dt*40);const far=lampD>=18.9?19:lampD+1.4;me.lamp.distance=far;me.lamp.intensity=1.8*Math.min(2.2,(1-Math.min(lampD,18)/19)/(1-Math.min(lampD,18)/far));me.beam.scale.z=Math.min(1,lampD/5);const on=!(P.nap<RISE_AT);if(!on)me.lamp.intensity=0;me.beam.visible=on;if(me.lens)me.lens.visible=on;me.blob.material.opacity=P.nap<UP_AT?.55*clamp(P.nap-2.2,0,1):.55}
 const itemSlots=()=>[...pieces].sort().map(i=>({n:ITEMS[i][0],g:ITEMS[i][1]}));
 // the bag stays small and opens by itself for a moment when something new goes in
 let bagHad=null,bagTimer=0;
@@ -6089,7 +6092,7 @@ function step(dt){if(freeze>0){freeze-=dt;dt*=.08}time+=dt;
  if(mode=='talk'){if((hit.KeyE||hit.Space||hit.Enter)&&!(touch&&time-openedAt<.4))next();else if(shown<full.length&&(sayT-=dt)<0){sayT=.022;shown++;$('text').textContent=full.slice(0,shown);if(shown%3==0)sfx.blip()}}
  else if(mode=='play')play(dt);
  else if(mode=='wake'){P.wt-=dt;if(P.sit){if(P.wt<0)say([['Radio','Hello? Is anyone there?'],...Me("Dana? What time is it?"),...D("Oh, thank God. Nobody else is answering.","The AI took over the building, and it's copying itself out.","Get to the main hall, and stay away from the cleaning robots.")],()=>{mode='wake';P.sit=false})}
-  else{if(P.nap>SIT_AT){yaw=turn(yaw,2.6,dt*3);if(H&&!H.one)H.one={n:'Sitting_Exit',t:0,speed:1,to:1.02}}if(P.nap>=UP_AT){mode='play';lookT=1}}}
+  else{const k=q=>smooth((q-1.2)/(UP_AT-1.2)),a=k(P.nap),b=k(P.nap+dt);if(a<1)yaw+=wrap(2.8-yaw)*(b-a)/(1-a);if(P.nap>=UP_AT){mode='play';lookT=1}}}
  else if(mode=='crawl')crawling(dt);
  if(P.nap<UP_AT)P.nap=Math.max(P.nap,Math.min(!P.sit?UP_AT:mode=='talk'&&lines.length<=2?1:0,P.nap+dt*(!P.sit&&P.nap<1?2.5:1)));
  if(mode!='talk'&&mode!='title'&&mode!='end'){bots.forEach(b=>botTick(b,dt));wrecks.forEach(b=>wreckTick(b,dt))}
@@ -6149,30 +6152,40 @@ function loadHero(){new T.GLTFLoader().parse(Uint8Array.from(atob(HERO),q=>q.cha
  H={mix,act,bone,q0,d0,clip:{},w:{Idle_Loop:1},one:null,guard:0,hold:0}},e=>console.warn('hero model',e))}
 function once(n,from,speed,to){if(!H)return;H.one={n,t:from,speed,to};H.w[n]=Math.max(H.w[n]||0,.35)}
 const qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion(),ma=new T.Matrix4(),mb=new T.Matrix4();
-// key poses in her own space (x: towards the pillow, z: away from the couch), the columns are
-// time, turn (0 lying, 1 upright), hip x y z, bend of back and neck, left wrist, right wrist, left ankle, right ankle, hat tilt
-const NAP=[
- [0,  0,  -.25,.583,-1.11, .12,.35,  -.29,.51,-.76,  -.07,.735,-1.2,  -1.115,.545,-.98, -1.13,.545,-1.2, .72],
- [.5, 0,  -.25,.583,-1.11, .12,.4,   -.29,.51,-.76,  .27,.85,-1.24,   -1.115,.545,-.98, -1.13,.545,-1.2, .55],
- [1,  0,  -.25,.583,-1.11, .14,.5,   -.29,.51,-.76,  -.07,.735,-1.2,  -1.115,.545,-.98, -1.13,.545,-1.2, 0],
- [1.6,.45,-.12,.6,-.95,    .45,.3,   .3,.51,-.62,    -.2,.72,-.75,    -.45,.42,-.2,    -.6,.55,-.4,     0],
- [2.2,1,  0,.585,-.62,     .62,-.1,  .29,.475,-.5,   -.29,.475,-.5,   .13,.096,0,      -.13,.096,0,     0]],
- SIT_AT=2.2,UP_AT=3.25,LYING=new T.Quaternion(-.5,-.5,-.5,.5),NAPBONES=['Hips','Abdomen','Torso','Chest','Neck','Head'];for(const k of['UpperArm','LowerArm','Hand','UpperLeg','LowerLeg','Foot'])NAPBONES.push(k+'L',k+'R');
+// how she gets up, in her own space (x: towards the pillow, z: away from the couch). Every row starts with its time. 1: awake, UP_AT: she can walk
+// angles: tilt (0 lying, 1 upright), turn (0 face up, 1 facing the room), bend forward. Wrists and ankles end where the idle clip has them
+const NAP={
+ hip:[[1,-.25,.583,-1.11],[1.5,-.25,.585,-1.08],[2,-.2,.615,-.88],[2.5,-.07,.605,-.63],[2.9,0,.587,-.5],[4,0,.587,-.47],[4.25,0,.66,-.35],[4.6,-.01,.86,-.16],[4.95,-.004,.94,-.066]],
+ hips:[[1.1,0,0,0],[1.9,.03,.75,.05],[2.4,.45,1,.1],[2.9,1,1,.05],[3.4,1,1,-.08],[4.05,1,1,.45],[4.35,1,1,.5],[4.95,1,.86,-.08]],
+ chest:[[0,0,0,.12],[1,0,0,.14],[1.4,.06,.2,.35],[1.9,.28,.8,.35],[2.4,.75,1,.3],[2.8,.94,1,.3],[3.2,.93,1,.56],[3.7,.94,1,.27],[4.1,1,1,.85],[4.4,1,1,.8],[4.95,1,.86,.28]],
+ head:[[0,0,0,.47],[.5,0,0,.52],[1,0,0,.64],[1.35,.12,.3,.8],[1.8,.4,.85,.5],[2.6,1,1,.35],[3.2,1,1,.7],[3.7,1,1.3,.12],[4.15,1,1.1,.45],[4.4,1,1,.45],[4.95,1,.98,.22]],
+ handL:[[1,-.29,.51,-.76],[1.3,-.2,.54,-.7],[1.7,.24,.512,-.62],[2.2,.29,.512,-.6],[2.9,.23,.51,-.5],[4.12,.23,.51,-.48],[4.65,.3,.78,-.06],[5,.28,.915,0]],
+ handR:[[0,-.07,.735,-1.2],[.5,.27,.85,-1.24],[1,-.07,.735,-1.2],[1.4,.03,.72,-.95],[1.85,.12,.515,-.64],[2.4,.12,.515,-.62],[2.8,-.05,.7,-.4],[3.15,-.14,.632,-.29],[4,-.14,.63,-.28],[4.2,-.14,.64,-.2],[4.65,-.25,.83,-.1],[5,-.27,.93,-.16]],
+ footL:[[1,-1.115,.545,-.98],[1.35,-1.02,.55,-.93],[1.75,-.72,.55,-.62],[2.05,-.42,.5,-.26],[2.45,.02,.3,-.12],[2.8,.2,.105,-.17],[4.6,.2,.105,-.17],[4.85,.205,.14,-.03],[5.1,.208,.105,.104]],
+ footR:[[1,-1.13,.545,-1.2],[1.4,-1.08,.56,-1.13],[1.85,-.8,.62,-.78],[2.2,-.55,.56,-.35],[2.6,-.25,.32,-.2],[3,-.178,.105,-.298],[4.2,-.178,.105,-.298],[4.5,-.178,.12,-.298],[4.75,-.178,.12,-.298],[5,-.178,.107,-.298]],
+ flatL:[[1.9,0],[2.8,1]],flatR:[[2.1,0],[3,1]],palm:[[2.6,1,1],[3.1,1,.75],[4.2,1,.75],[4.8,0,0]],hat:[[0,.72],[.5,.55],[1,0]]},
+ RISE_AT=4.15,UP_AT=5.2,NAPBONES=['Hips','Abdomen','Torso','Chest','Neck','Head'];for(const k of['UpperArm','LowerArm','Hand','UpperLeg','LowerLeg','Foot'])NAPBONES.push(k+'L',k+'R');
+const smooth=u=>(u=clamp(u,0,1),u*u*(3-2*u));
+// where a row of keys is at time t. The speed at a key is the one between its neighbours, zero only where the direction changes
+function along(K,t){let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const A=K[i],B=K[i+1],h=B[0]-A[0],u=clamp((t-A[0])/h,0,1),sl=(j,k)=>(K[j+1][k]-K[j][k])/(K[j+1][0]-K[j][0]),m=(j,k)=>{if(!j||j==K.length-1)return 0;const a=sl(j-1,k),b=sl(j,k);return a*b>0?2*a*b/(a+b):0};
+ return A.slice(1).map((v,n)=>v+(B[n+1]-v)*smooth(u)+h*u*(1-u)*((1-u)*m(i,n+1)-u*m(i+1,n+1)))}
 // turn a bone to an orientation given in her own space
 function put(k,q,w){const b=H.bone[k];me.g.getWorldQuaternion(qa).multiply(q).multiply(H.q0[k]);b.quaternion.slerp(qa.premultiply(b.parent.getWorldQuaternion(qb).invert()),w);b.updateMatrixWorld(true)}
 // bend an arm or a leg so that its end lands on t
 function limbTo(up,low,end,t,pole,back,w){const at=k=>me.g.worldToLocal(H.bone[k].getWorldPosition(V())),a=at(up),b=at(low),l1=a.distanceTo(b),l2=b.distanceTo(at(end)),d=t.clone().sub(a),L=Math.min(d.length(),l1+l2-.002);
  d.normalize();const n=pole.clone().addScaledVector(d,-pole.dot(d)).normalize(),c=clamp((l1*l1+L*L-l2*l2)/(2*l1*L),-1,1);t=a.clone().addScaledVector(d,L);b.copy(a).addScaledVector(d,c*l1).addScaledVector(n,Math.sqrt(1-c*c)*l1);
  aim(up,b.clone().sub(a),back[0],w);aim(low,t.sub(b),back[1],w)}
-function napPose(){const w=clamp((UP_AT-.25-P.nap)/(UP_AT-.25-SIT_AT),0,1);if(!w)return;
- let i=0;while(i<NAP.length-2&&P.nap>NAP[i+1][0])i++;const A=NAP[i],B=NAP[i+1],u=clamp((P.nap-A[0])/(B[0]-A[0]),0,1),e=u*u*(3-2*u),r=A.map((v,k)=>v+(B[k]-v)*e),p=k=>V(r[k],r[k+1],r[k+2]);
- const q=LYING.clone().slerp(new T.Quaternion(),r[1]),X=V(1,0,0).applyQuaternion(q),F=V(0,0,1).applyQuaternion(q),bend=a=>q.clone().multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),a)),b=r[5]+Math.sin(time*1.6)*.012;
- H.bone.Hips.position.lerp(p(2).add(V(0,-LIFT,.05)),w);H.bone.Hips.position.y+=.03*Math.sin(Math.PI*clamp((P.nap-2.65)/.35,0,1));me.g.updateMatrixWorld(true);['Hips','Abdomen','Torso','Chest'].forEach((k,n)=>put(k,bend(b*n/3),w));put('Neck',bend(b+r[6]/2),w);put('Head',bend(b+r[6]),w);
- [['L',1,7,13],['R',-1,10,16]].forEach(([s,k,h,f])=>{const side=X.clone().multiplyScalar(k);
-  limbTo('UpperArm'+s,'LowerArm'+s,'Hand'+s,p(h),side.clone().multiplyScalar(.7).addScaledVector(F,-.6),[side,side.clone().add(UP)],w);
-  const d=p(h).sub(me.g.worldToLocal(H.bone['LowerArm'+s].getWorldPosition(V())));d.y=0;aim('Hand'+s,d,UP,w);
-  limbTo('UpperLeg'+s,'LowerLeg'+s,'Foot'+s,p(f),F.clone().addScaledVector(side,.3*(1-r[1])),[F,F],w);put('Foot'+s,q.clone().multiply(new T.Quaternion().setFromAxisAngle(UP,k*(.12+.3*(1-r[1])))),w)});
- me.hat.rotation.x=r[19]}
+function napPose(){const t=P.nap,w=1-smooth((t-4.6)/(UP_AT-4.65));if(!w)return;const N={};for(const k in NAP)N[k]=along(NAP[k],t);const vec=a=>V(a[0],a[1],a[2]),R=Math.PI/2,wide=a=>new T.Quaternion().setFromAxisAngle(UP,a);
+ const turned=(l,r,b)=>{const u=V(Math.cos(l*R),Math.sin(l*R),0),f=V(-u.y,u.x,0).multiplyScalar(Math.cos(r*R));f.z=Math.sin(r*R);return new T.Quaternion().setFromRotationMatrix(ma.makeBasis(V().crossVectors(u,f),u,f)).multiply(qc.setFromAxisAngle(V(1,0,0),b))},
+  between=(a,b,k)=>turned(...a.map((v,n)=>v+(b[n]-v)*k)),breath=Math.sin(time*1.6)*.012;N.chest[2]+=breath;N.head[2]+=breath;
+ H.bone.Hips.position.lerp(vec(N.hip).add(V(0,-LIFT,.05)),w);me.g.updateMatrixWorld(true);['Hips','Abdomen','Torso','Chest'].forEach((k,n)=>put(k,between(N.hips,N.chest,n/3),w));put('Neck',between(N.chest,N.head,.5),w);put('Head',between(N.head,N.head,0),w);
+ const qh=between(N.hips,N.hips,0),qt=between(N.chest,N.chest,0),lie=1-N.hips[0];
+ for(const s of'LR'){const k=s=='L'?1:-1,side=V(k,0,0).applyQuaternion(qt),F=V(0,0,1).applyQuaternion(qt),h=vec(N['hand'+s]);
+  limbTo('UpperArm'+s,'LowerArm'+s,'Hand'+s,h,side.clone().multiplyScalar(.7).addScaledVector(F,-.6).add(V(0,s=='L'?1.4*N.hips[1]*lie:0,0)),[side,side.clone().add(UP)],w);
+  const d=h.sub(me.g.worldToLocal(H.bone['LowerArm'+s].getWorldPosition(V())));const p=N.palm[s=='L'?0:1];d.y*=1-p;aim('Hand'+s,d,UP.clone().lerp(side,1-p),w);
+  const f=V(0,0,1).applyQuaternion(qh),x=V(k,0,0).applyQuaternion(qh);
+  limbTo('UpperLeg'+s,'LowerLeg'+s,'Foot'+s,vec(N['foot'+s]),f.clone().addScaledVector(x,.3*lie).addScaledVector(UP,N.hips[0]+(s=='L'?.5:.15)*lie*N.hips[1]),[f,f],w);put('Foot'+s,qh.clone().multiply(wide(k*(.12+.3*lie))).slerp(wide(s=='L'?-.1:-.76),N['flat'+s][0]),w)}
+ me.hat.rotation.x=N.hat[0]}
 function aim(k,arm,back,w){if(w<.01)return;const a=V(...arm).normalize(),n=V(...back),X=H.d0[k],N=/Leg/.test(k)?V(0,0,1):V(0,1,0);N.addScaledVector(X,-N.dot(X)).normalize();n.addScaledVector(a,-n.dot(a)).normalize();
  ma.makeBasis(a,n,V().crossVectors(a,n));mb.makeBasis(X,N,V().crossVectors(X,N)).transpose();put(k,qc.setFromRotationMatrix(ma.multiply(mb)),w)}
 function animate(dt){lampTick(dt);const o=H.one,play=mode=='play',m=play?P.moving||0:0,want={};if(o){o.t+=dt*o.speed;if(o.t>o.to||o.n=='Sword_Attack'&&P.sw<=0&&m||mode=='talk'||o.n=='Death01'&&mode!='dead')H.one=null}
@@ -6206,13 +6219,13 @@ function camera(dt){shake=calm?0:Math.max(0,shake-dt);const sx=rnd(-1,1)*shake*.
  if(cine){cine.t+=dt;const t=clamp(cine.t/2.2,0,1),e=t*t*(3-2*t);cam.position.set(0,1.8+e*4.2,-6+e*4.6);cam.lookAt(0,1.4-e*.4,-22-e*16);if(cine.t>2.5||cine.t>.3&&Object.values(hit).some(Boolean)){cine=null;mode='play';yaw=P.f=Math.PI;lookT=1;
    say(D("It set off the fire gas. The break room door was shut, that's the only reason you're alive.","The air's safe again. The way out is the gate, on your right."))}return}
  if(lock){yaw=turn(yaw,Math.atan2(lock.p.x-P.p.x,lock.p.z-P.p.z),dt*6);pitch+=(.3-pitch)*dt*4}
- const y=P.p.y+1.35,far=P.hold?3.2:P.nap<UP_AT?cam.aspect>1?2.4:2.9:4.6;let cx,cy,cz;const room=p=>{let d=0;cx=-Math.sin(yaw)*Math.cos(p);cy=Math.sin(p);cz=-Math.cos(yaw)*Math.cos(p);while(d<far&&!inside(P.p.x+cx*(d+.05),y+cy*(d+.05),P.p.z+cz*(d+.05),.17)&&y+cy*d>.25&&!(P.p.z>0&&y+cy*d>3.2))d+=.05;return d};
+ const y=P.p.y+1.35,up=smooth((P.nap-1.2)/(UP_AT-1.2)),near=cam.aspect>1?2.4:2.9,far=P.hold?3.2:P.nap<UP_AT?near+(2.95-near)*up:4.6;let cx,cy,cz;const room=p=>{let d=0;cx=-Math.sin(yaw)*Math.cos(p);cy=Math.sin(p);cz=-Math.cos(yaw)*Math.cos(p);while(d<far&&!inside(P.p.x+cx*(d+.05),y+cy*(d+.05),P.p.z+cz*(d+.05),.17)&&y+cy*d>.25&&!(P.p.z>0&&y+cy*d>3.2))d+=.05;return d};
  let want=0,most=room(pitch);if(most<1.6)for(let u=.12;pitch+u<1.47;u+=.12){const r=room(pitch+u);if(r>most+.1){most=r;want=u}if(r>=1.6)break}
- lift+=(want-lift)*(1-Math.exp(-dt*8));const d=room(pitch+lift);
+ lift+=(want-lift)*(1-Math.exp(-dt*8));const d=Math.min(far,room(pitch+lift));
  cp.set(P.p.x+cx*d,y+cy*d,P.p.z+cz*d);if(cam.position.distanceTo(cp)>6)cam.position.copy(cp);else cam.position.lerp(cp,1-Math.exp(-dt*14));
  // gliding between two safe spots can still cut a corner: pull in towards the head until clear
  {const q=cam.position,vx=q.x-P.p.x,vy=q.y-y,vz=q.z-P.p.z,n=Math.ceil(Math.hypot(vx,vy,vz)/.05);for(let i=1;i<=n;i++)if(inside(P.p.x+vx*i/n,y+vy*i/n,P.p.z+vz*i/n,.17)){const k=(i-1)/n;q.set(P.p.x+vx*k,y+vy*k,P.p.z+vz*k);break}}
- ct.set(P.p.x+Math.sin(yaw)*lift*.5,y+.1-lift*.25,P.p.z+Math.cos(yaw)*lift*.5);if(P.nap<UP_AT){const k=clamp((UP_AT-P.nap)/(UP_AT-1),0,1);ct.lerp(cp.set(-4,.75,6.55),k*k*(3-2*k))}cam.position.x+=sx;cam.position.y+=sy;cam.lookAt(ct)}
+ ct.set(P.p.x+Math.sin(yaw)*lift*.5,y+.1-lift*.25,P.p.z+Math.cos(yaw)*lift*.5);if(P.nap<UP_AT)ct.lerp(cp.set(-4,.75,6.55),1-up);cam.position.x+=sx;cam.position.y+=sy;cam.lookAt(ct)}
 function mark(){const m=$('mark');m.hidden=!lock;if(lock){const v=V(lock.p.x,1.35,lock.p.z).project(cam);m.style.left=(v.x+1)*50+'%';m.style.top=(1-v.y)*50+'%'}}
 
 /* ---------- start ---------- */
@@ -6879,14 +6892,14 @@ last=performance.now();
 // draw every object once, hidden or not, through the real render(), so shaders, textures and shapes are on the graphics card before play. The normal frame then draws over it
 let cold=false;T.DefaultLoadingManager.onLoad=()=>{cold=true}; // each time a batch of pictures has loaded
 let warmed=false;
-function warm(){cold=false;warmed=true;slim();const hid=[],cull=[],m=mode,old=H?[me.body,me.ll,me.rl]:[];
+function warm(){cold=false;warming=true;warmed=true;slim();const hid=[],cull=[],m=mode,old=H?[me.body,me.ll,me.rl]:[];
  scene.traverse(o=>{if(!o.visible&&!o.isLight&&!old.includes(o)){hid.push(o);o.visible=true}if(o.frustumCulled){cull.push(o);o.frustumCulled=false}});
- render();mode='crawl';render();mode=m;
+ render();mode='crawl';render();mode=m;warming=false;
  for(const o of hid)o.visible=false;for(const o of cull)o.frustumCulled=true;rest()}
 // behind the title the pictures are painted a few at a time, so the page keeps answering. The first frame stays on the screen meanwhile
 let titled=false;
 function ahead(){const l=unseen(),t0=performance.now();for(const t of l){R.initTexture(t);if(performance.now()-t0>30)break}if(l.length)slowN=slowT=0;return l.length}
-function frame(n){if(!run)return;const dt=clamp((n-last)/1000,0,.05);adapt(n-last);last=n;if(paused){requestAnimationFrame(frame);return}step(dt);if(mode=='title'&&!warmed&&ahead()&&titled){requestAnimationFrame(frame);return}titled=true;if(cold&&(H||mode!='title'))warm();mark();render();requestAnimationFrame(frame)}
+function frame(n){if(!run)return;const dt=clamp((n-last)/1000,0,P.nap<UP_AT?.034:.05);adapt(n-last);last=n;if(paused){requestAnimationFrame(frame);return}step(dt);if(mode=='title'&&!warmed&&ahead()&&titled){requestAnimationFrame(frame);return}titled=true;if(cold&&(H||mode!='title')&&!(P.nap>0&&P.nap<UP_AT))warm();mark();render();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 // level 2 is its own file and gets a page of its own, so nothing of this level is in memory while it is built:
 // fetch the file, close this level down, leave a one-time note (what to carry over) for the script at the top of the page, and load the page again
