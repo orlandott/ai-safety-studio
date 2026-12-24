@@ -6198,7 +6198,7 @@ if('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAEQCAAAAADkdfKBAABiCklEQV
   float f=mix(.07,.6,pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6))*mix(.25,1.15,smoothstep(.35,.8,hD));outgoingLight=outgoingLight*(1.-f*.5)+m/W*f*smoothstep(.01,.07,diffuseColor.g);}
   #include <output_fragment>`;
  const N=(c,o)=>night(L(c,o)),sb=(p,w,h,d,m,x,y,z)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);p.add(b);return b};
- glass.color.set(0xb9c6c4);glass.envMapIntensity=.5;for(const q of steam)q.m.material.color.set(0x6a7072);
+ glass.color.set(0xb9c6c4);glass.userData={N,light:lightT};for(const q of steam)q.m.material.color.set(0x6a7072);
  dust.onBeforeRender=()=>{dust.material.opacity=cam.position.z<0?.2:.5};
  scene.background.set(0x080d10);scene.fog.color.set(0x080d10);ceil.material.color.set(0x1c2022);night(ceil.material);
 
@@ -6477,6 +6477,52 @@ let readerLight;
   const lm=glow(0xff2a18),lamp=halo(h,0xff2a18,.5,0,.085,.09,.7);box(h,.1,.022,.012,lm,0,.085,.052);
   readerLight=open=>{lm.color.set(open?0x2fe07a:0xff2a18).multiplyScalar(2.2);lamp.material.color.set(open?0x2fe07a:0xff2a18)};
   solid(22.85,23.05,-3.84,-3.6,1.2,false)}}
+// ---------- glass wall and its sliding door: dark metal frame, frosted band, lamps mirrored in the panes ----------
+{const {N,light}=glass.userData,metal=N(0x31393d,{roughness:.42,metalness:.45}),bright=N(0xb4b8b8,{roughness:.32,metalness:.6});
+ for(const m of scene.children.slice())if(m.isMesh&&m.position.z==-22&&(m.position.y==2||m.position.y==4))scene.remove(m); // the plain wall
+ // the pane. Its colour is added on top and its alpha only darkens what is behind, so reflections stay bright on clear glass
+ const smear=tex(128,128,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.lineCap='round';
+  for(let i=0;i<26;i++){g.strokeStyle=`rgba(255,255,255,${rnd(.04,.16)})`;g.lineWidth=rnd(1,7);g.beginPath();g.arc(rnd(10,118),rnd(40,150),rnd(14,46),rnd(3.4,4.2),rnd(4.6,5.8));g.stroke()}
+  for(let i=0;i<30;i++){const x=rnd(6,122),y=rnd(20,120);g.fillStyle=`rgba(255,255,255,${rnd(.1,.4)})`;for(let k=0;k<3;k++){g.beginPath();g.ellipse(x+k*2.2,y+rnd(-.6,.6),.8,1.2,0,0,7);g.fill()}}noise(g,w,h,.12)});
+ const U={hT:{value:light},sT:{value:smear},hp:{value:V()},hd:{value:V()}};
+ const pane=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+  vertexShader:'attribute vec4 e;varying vec4 q;varying vec3 w;void main(){q=e;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+  fragmentShader:`uniform sampler2D hT,sT;uniform vec3 hp,hd;varying vec4 q;varying vec3 w;
+  vec3 pool(vec2 p){return texture2D(hT,vec2(p.x/96.+.5,(p.y+108.)/120.)).rgb;}
+  void main(){vec3 v=normalize(w-cameraPosition),r=vec3(v.xy,-v.z);float F=.075+.9*pow(1.-abs(v.z),5.),D=distance(w,cameraPosition);
+   vec3 L=pool(w.xz),m=vec3(.05,.06,.065);
+   if(r.y>.001){float t=(6.9-w.y)/r.y;vec2 p=w.xz+r.xz*t,c=vec2(floor((p.x+46.)/12.)*12.-40.,-8.-floor((-p.y-2.)/12.)*12.),d=abs(p-c)-vec2(.2,3.5);float s=.06+.012*(t+D);
+    if(p.y<-.5&&c.y>-104.){vec3 on=pool(c);m+=on*smoothstep(.5,.75,on.r)*3.4*(1.-smoothstep(-s,s,d.x))*(1.-smoothstep(-s,s,d.y))*min(1.,.2/s+.25);}}
+   else{float t=w.y/max(-r.y,.001);vec2 p=w.xz+r.xz*t;if(p.y<-.5)m+=pool(p)*.3*exp(-t*.03);}
+   vec3 h=normalize(hp-w);float a=max(dot(h,r),0.),f=smoothstep(.75,1.,dot(hd,-h));m+=vec3(1.,.95,.85)*f*(pow(a,2500.)*6.+pow(a,220.)*.3);
+   float edge=min(min(q.x,q.z-q.x),min(q.y,q.w-q.y)),n=texture2D(sT,w.xy*.42+w.z).r,n2=texture2D(sT,w.yx*.17+.3).r;
+   float dirt=.015+.11*n+exp(-edge*9.)*(.1+.25*n2)+exp(-q.y*3.)*.12*(.4+n2);
+   float y=w.y,px=fwidth(y)*.7+.0005,band=0.; // frosted stripes, wide at the top and thinner below
+   for(int i=0;i<5;i++){float k=float(i),c=1.44-k*.088,h=.042-k*.0085;band+=clamp((h+px*.5-abs(y-c))/px,0.,1.)*min(1.,h*2./px);}
+   band=min(band,1.)*.85;
+   float al=.13+dirt*.5+band*.55,fog=1.-smoothstep(12.,80.,D);
+   gl_FragColor=vec4(m*F*(1.-band)+vec3(.9,.88,.82)*L*(dirt*.22+band*.48)+vec3(.02,.03,.03)*L,al)*fog;}`});
+ const quads=l=>{const P=[],E=[];for(const[x0,x1,y0,y1,z]of l)for(const s of[1,-1]){const A=[x0,y0],B=[x1,y0],C=[x1,y1],D=[x0,y1];for(const[x,y]of s>0?[A,B,C,A,C,D]:[B,A,D,B,D,C]){P.push(x,y,z+s*.006);E.push(x-x0,y-y0,x1-x0,y1-y0)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('e',new T.Float32BufferAttribute(E,4));return new T.Mesh(g,pane)};
+ const bars=(l,m)=>new T.Mesh(merge(l.map(([x0,x1,y0,y1,z0,z1])=>[new T.BoxGeometry(x1-x0,y1-y0,z1-z0),new T.Matrix4().makeTranslation((x0+x1)/2,(y0+y1)/2,(z0+z1)/2)])),m);
+ // the wall: a post every 2.94 m, a rail on the floor and one on top. The door opening is 2.7 m high with a beam and glass over it
+ const f=[],p=[],post=(x,w,d=.07)=>f.push([x-w/2,x+w/2,0,3.86,-22-d,-22+d]);
+ f.push([-60,60,3.84,4.02,-22.1,-21.9],[-1.36,1.36,2.7,2.94,-22.08,-21.92],[-1.4,4.14,2.64,2.92,-21.93,-21.73]);
+ for(const s of[-1,1]){post(s*1.28,.16,.08);post(s*23.97,.06);let a=1.36;for(let x=4.14;x<61;x+=2.94){post(s*x,.09);p.push(s>0?[a,x,.15,3.85,-22]:[-x,-a,.15,3.85,-22]);a=x}f.push([Math.min(s*1.3,s*60),Math.max(s*1.3,s*60),0,.16,-22.07,-21.93])}
+ p.push([-1.2,1.2,2.93,3.85,-22]);
+ for(const z of[-22.1,-21.9])f.push([-1.35,-1.24,1.12,1.32,z-.02,z+.02]); // the reader on the post, both sides
+ scene.add(bars(f,metal),quads(p),bars([[-1.36,3.68,0,.012,-21.9,-21.74]],bright)); // and the floor track
+ // the door hangs in the box over it, in front of the wall, and slides along it
+ door.clear();door.position.z=-21.82;const Y=-1.95,d=[],k=[];
+ for(const s of[-1,1])d.push([s*1.165-.065,s*1.165+.065,Y+.02,Y+2.7,-.03,.03]);d.push([-1.2,1.2,Y+.02,Y+.27,-.03,.03],[-1.2,1.2,Y+2.52,Y+2.7,-.03,.03]);
+ k.push([-1.03,-.99,Y+.75,Y+1.85,.07,.1],[-1.03,-.99,Y+.85,Y+.88,0,.08],[-1.03,-.99,Y+1.72,Y+1.75,0,.08],[-1.19,-1.14,Y+.8,Y+1.8,-.042,-.028]);
+ door.add(bars(d,metal),quads([[-1.1,1.1,Y+.27,Y+2.52,0]]),bars(k,bright));
+ // its lamp: a bar over the door and a light on the reader, on both sides. Red while locked, green once open
+ const l=[];for(const s of[-1,1]){const z=s>0?-21.725:-22.085,r=-22+s*.122;l.push([-.45,.45,2.76,2.82,z-.006,z+.006],[-1.33,-1.26,1.25,1.28,r-.004,r+.004])}
+ lamp.geometry=bars(l).geometry;lamp.position.set(0,0,0);scene.add(lamp);
+ const G=(z,r)=>new T.Matrix4().makeRotationY(r).setPosition(0,2.79,z),glare=new T.Mesh(merge([[new T.PlaneGeometry(1.9,1),G(-21.71,0)],[new T.PlaneGeometry(1.9,1),G(-22.1,Math.PI)]]),new T.MeshBasicMaterial({map:haloT,opacity:.36,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));scene.add(glare); // flat, so the beam never cuts it
+ lamp.onBeforeRender=()=>{const c=doorW.on?0xff2a18:0x2fe07a;lamp.material.color.set(c).multiplyScalar(2.2);glare.material.color.set(c);U.hd.value.set(Math.sin(P.f),0,Math.cos(P.f));me.lamp.getWorldPosition(U.hp.value);if(!me.beam.visible)U.hp.value.y=-99};
+}
 shade(scene);for(const q of scene.children)if(q.isInstancedMesh&&q.geometry==rackG)q.castShadow=true;bake(scene);if(window.HERO&&T.GLTFLoader)loadHero();if(window.BODIES&&T.GLTFLoader)loadFallen();drawScreens();resetBots();
 last=performance.now();
 // draw every object once, hidden or not, through the real render(), so shaders, textures and shapes are on the graphics card before play. The normal frame then draws over it
