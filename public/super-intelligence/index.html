@@ -4168,7 +4168,7 @@ wall(-14.3,-10.2,-12,-11.7,HI);wall(-7.8,82.3,-12,-11.7,HI);wall(-14.3,82.3,-30.
 box(scene,2.4,HI-3.4,.3,hallW,-9,3.4+(HI-3.4)/2,-11.85).userData.flat=true;solid(-10.2,-7.8,-12,-11.7,HI).y0=3.4;
 // the way in from level 1: the end of its bright corridor, and a door that shuts behind the player
 box(scene,2.4,HI-3.4,.3,hallW,-9,3.4+(HI-3.4)/2,.15).userData.flat=true;solid(-10.2,-7.8,0,.3,HI).y0=3.4;
-wall(-10.5,-10.2,.3,8.9,4);wall(-7.8,-7.5,.3,8.9,4);box(scene,3,.2,8.6,hallW,-9,3.6,4.6);solid(-10.2,-7.8,.3,8.9,4).y0=3.5;box(scene,2.4,3.4,.1,glow(0xdff6ff),-9,1.7,8.6);solid(-10.2,-7.8,8.55,8.9,4);
+wall(-10.5,-10.2,.3,8.9,4);wall(-7.8,-7.5,.3,8.9,4);box(scene,3,.2,8.6,hallW,-9,3.6,4.6);solid(-10.2,-7.8,.3,8.9,4).y0=3.5;box(scene,2.4,3.4,.1,L(0x4b5356,{roughness:.6,metalness:.4}),-9,1.7,8.6);solid(-10.2,-7.8,8.55,8.9,4);
 const doorway=(x,z)=>{wall(x,x+.3,-30,z-1.2,HI);if(z+1.2<-12)wall(x,x+.3,z+1.2,-12,HI);box(scene,.3,HI-3.4,2.4,hallW,x+.15,3.4+(HI-3.4)/2,z).userData.flat=true;solid(x,x+.3,z-1.2,z+1.2,HI).y0=3.4};doorway(16,-22);doorway(34,-14);doorway(54,-22);
 function makeDoor(x,z,w,d){const g=keep(new T.Group());g.position.set(x,0,z);scene.add(g);const c=solid(x-w/2,x+w/2,z-d/2,z+d/2,HI);
  const lamp=keep(box(scene,.3,.16,.3,glow(0xff4a30),x-(d>1?.2:0),3.62,z+(d>1?0:.12))),h=halo(scene,0xff4a30,1.6,lamp.position.x,3.62,lamp.position.z+.05,.8);return{g,c,x,z,turned:d>1,lamp,h,open:0,want:false}}
@@ -4771,7 +4771,7 @@ function soften(geo){const p=geo.attributes.position,n=geo.attributes.normal,m={
 function loadHero(){new T.GLTFLoader().parse(Uint8Array.from(atob(HERO),q=>q.charCodeAt(0)).buffer,'',g=>{const s=g.scene,mats={},bone={};
  s.traverse(o=>{if(o.isBone)bone[o.name.replace('.','')]=o;if(!o.isSkinnedMesh)return;o.frustumCulled=false;const k=o.material.name;o.castShadow=k!='eyebrows'&&k!='eyes';o.receiveShadow=true;
   const pic=(n,srgb=true)=>{const t=new T.TextureLoader().load(HEROTEX[n]);t.flipY=false;if(srgb)t.encoding=T.sRGBEncoding;t.anisotropy=4;return t},cut=/hair|vest|eyes|eyebrows/.test(k);
-  o.material=mats[k]??=new T.MeshStandardMaterial({color:k=='hat'?0xf0b01c:0xffffff,map:HEROTEX[k]?pic(k):null,normalMap:k=='outfit'?pic('outfitN',false):null,roughness:{hat:.28,skin:.55,eyes:.2,hair:.6,shoes:.6}[k]||.85,envMapIntensity:k=='hat'||k=='eyes'?.8:.45,alphaTest:k=='eyebrows'?.15:cut?.4:0,side:/hair|vest/.test(k)?T.DoubleSide:T.FrontSide})});
+  o.material=mats[k]??=new T.MeshStandardMaterial({color:k=='hat'?0xf0b01c:k=='skin'?new T.Color(1.3,1.02,.86):0xffffff,map:HEROTEX[k]?pic(k):null,normalMap:k=='outfit'?pic('outfitN',false):null,roughness:{hat:.28,skin:.55,eyes:.2,hair:.6,shoes:.6}[k]||.85,envMapIntensity:k=='hat'||k=='eyes'?.8:k=='skin'?.36:.45,alphaTest:k=='eyebrows'?.15:cut?.4:0,side:/hair|vest/.test(k)?T.DoubleSide:T.FrontSide})});
  s.updateMatrixWorld(true);const q0={};for(const k of['UpperArmL','LowerArmL','UpperArmR','LowerArmR'])q0[k]=bone[k].getWorldQuaternion(new T.Quaternion());
  // tool in the right fist, shield strapped to the left forearm, lamp on the helmet
  const at=(o,b,off,x,y,z)=>{o.position.copy(bone[b].getWorldPosition(V())).add(off);o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));s.add(o);o.updateMatrixWorld(true);bone[b].attach(o);shade(o);bake(o);return o};
@@ -6082,7 +6082,7 @@ function soften(geo){const p=geo.attributes.position,n=geo.attributes.normal,m={
 function loadHero(){new T.GLTFLoader().parse(Uint8Array.from(atob(HERO),q=>q.charCodeAt(0)).buffer,'',g=>{const s=g.scene,mats={},bone={};
  s.traverse(o=>{if(o.isBone)bone[o.name.replace('.','')]=o;if(!o.isSkinnedMesh)return;o.frustumCulled=false;const k=o.material.name;o.castShadow=k!='eyebrows'&&k!='eyes';o.receiveShadow=true;
   const pic=(n,srgb=true)=>{const t=new T.TextureLoader().load(HEROTEX[n]);t.flipY=false;if(srgb)t.encoding=T.sRGBEncoding;t.anisotropy=4;return t},cut=/hair|vest|eyes|eyebrows/.test(k);
-  o.material=mats[k]??=new T.MeshStandardMaterial({color:k=='hat'?0xf0b01c:0xffffff,map:HEROTEX[k]?pic(k):null,normalMap:k=='outfit'?pic('outfitN',false):null,roughness:{hat:.28,skin:.55,eyes:.2,hair:.6,shoes:.6}[k]||.85,envMapIntensity:k=='hat'||k=='eyes'?.8:.45,alphaTest:k=='eyebrows'?.15:cut?.4:0,side:/hair|vest/.test(k)?T.DoubleSide:T.FrontSide})});
+  o.material=mats[k]??=new T.MeshStandardMaterial({color:k=='hat'?0xf0b01c:k=='skin'?new T.Color(1.3,1.02,.86):0xffffff,map:HEROTEX[k]?pic(k):null,normalMap:k=='outfit'?pic('outfitN',false):null,roughness:{hat:.28,skin:.55,eyes:.2,hair:.6,shoes:.6}[k]||.85,envMapIntensity:k=='hat'||k=='eyes'?.8:k=='skin'?.36:.45,alphaTest:k=='eyebrows'?.15:cut?.4:0,side:/hair|vest/.test(k)?T.DoubleSide:T.FrontSide})});
  s.updateMatrixWorld(true);const q0={},d0={},next={UpperArm:'LowerArm',LowerArm:'Hand',Hand:'Middle1',UpperLeg:'LowerLeg',LowerLeg:'Foot'};for(const k of NAPBONES){q0[k]=bone[k].getWorldQuaternion(new T.Quaternion());const n=next[k.slice(0,-1)];if(n)d0[k]=bone[n+k.at(-1)].getWorldPosition(V()).sub(bone[k].getWorldPosition(V())).normalize()}
  // tool in the right fist, shield strapped to the left forearm, lamp on the helmet
  const at=(o,b,off,x,y,z)=>{o.position.copy(bone[b].getWorldPosition(V())).add(off);o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));s.add(o);o.updateMatrixWorld(true);bone[b].attach(o);shade(o);bake(o);return o};
