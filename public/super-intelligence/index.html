@@ -4481,7 +4481,7 @@ function hud(){$('cells').innerHTML=[0,1,2,3].map(i=>`<svg viewBox="0 0 24 22" c
 const said=new Set(),queue=[];let subT=0;
 function ai(t,again){if(!t||said.has(t)&&!again)return;said.add(t);if(!queue.includes(t))queue.push(t)}
 function talk(dt){subT-=dt;if(subT<0&&queue.length){const q=queue.shift(),t=q.t||q,b=document.createElement('b');b.textContent=q.who||'Dana';$('sub').className=q.who?'':'dana';if(q.who)b.className='note';$('sub').replaceChildren(b,' '+t);$('sub').hidden=false;(q.who?sfx.blip:sfx.radio)();subT=1.4+t.split(' ').length*.36}else if(subT<-.3)$('sub').hidden=true}
-const say={"lock": "That switch pauses the copy. No key? Just be quick.", "key": "The copy's paused. Now cut the power.", "hi": "Rack staging. I can see you on camera.", "tag": "Movers use it. Haulers drive to the nearest tag they see.", "one": "It's parked, and the door's open.", "step": "The door stays open while a hauler sits on it.", "light": "You're too light. It takes a hauler.", "blind": "It can't see that tag.", "near": "It's got a closer tag already.", "sit": "It's on your tag. Clear the tags.", "hit": "Its safety stop is off. Keep clear.", "win": "Nice. It just follows the tags.", "split": "One hauler per plate.", "hide": "Now the other can't see that tag.", "me": "You're out of tags, and the last one's stuck to your back. So it follows you.", "half": "Two down. One more plate.", "mine": "You've got tags again. That cage is where the copy gets out.", "ai1": "Three plates, three power feeds. Park a hauler on each one.", "core1": "That's one feed off.", "core2": "Two off. One feed to go.", "end": "It's dark. It never got the whole copy.", "late": "It all got out. We're too late.", "retry": "You okay? The haulers reset.", "stuck": "The wall box clears all tags."};
+const say={"lock": "That switch pauses the copying, but it needs a key. If you don't have one, just be quick.", "key": "It worked, the copying stopped. Now cut the power.", "hi": "You're in rack staging. I can see you on the cameras.", "tag": "The movers mark spots with that. The haulers drive to the nearest tag they can see.", "one": "It parked on the plate. That opened the door.", "step": "The door only stays open while a hauler is on the plate.", "light": "You're not heavy enough. You need a hauler on it.", "blind": "It can't see that tag from there.", "near": "It's going for another tag that's closer.", "sit": "It's parked on your tag. You'll have to clear them all.", "hit": "The AI turned off its safety stop. Stay out of its way!", "win": "That worked. It just goes wherever the tag is.", "split": "You need one hauler on each plate.", "hide": "Good, now the other one can't see that tag.", "me": "That was your last tag, and it's stuck to your back. The hauler's going to follow you.", "half": "That's two. One more plate.", "mine": "You've got tags again. The network gear in that cage is how it's getting out.", "ai1": "Each plate cuts one of its power lines. Park a hauler on all three.", "core1": "That's one line cut.", "core2": "Two cut. One more.", "end": "It's off. It didn't get all of itself out.", "late": "That's all of it. It got out.", "retry": "Are you okay? The haulers went back to where they started.", "stuck": "If you get stuck, that box on the wall clears all your tags."};
 
 // height of whatever is underfoot: plates and floor vents
 const under=(x,z)=>{for(const q of plates[room])if(Math.abs(x-q.x)<1.15&&Math.abs(z-q.z)<1.15)return Math.abs(x-q.x)<.95&&Math.abs(z-q.z)<.95?.11+q.top.position.y:.06;for(const v of steam)if(Math.abs(x-v.x)<.6&&Math.abs(z-v.z)<.6)return .055;return 0};
@@ -5827,7 +5827,7 @@ function music(dt,hot){beat-=dt;if(beat>0)return;const n=[0,3,7,10,12,10,7,3];if
 // stage: 0 break room, 1 hall, 2 needs a badge, 3 in the rows, 4 armed, 5 first cleaner beaten, 6 past the door, 7 gate open
 let stage=0,mode='title',hp=4,time=0,falls=0,armed=false,badge=false,yaw=Math.PI,pitch=.2,lookT=0,lock=null,cine=null,shake=0,rumbled=false;
 const me=hero(), P={p:V(-2.6,0,6.4),f:Math.PI/2,walk:0,sw:0,hitDone:false,roll:0,rollCd:0,inv:0,shield:false,vx:0,vz:0,hold:null};
-const goals=['Leave the break room','Look around the main hall','Find a badge. The rows are past the glass','Search the rows for a badge. Stay out of the light','Get back to the glass door','Open the glass door','Open the gate with the badge','Walk through the gate'];
+const goals=['Leave the break room','Look around the main hall','Find Marcus in the server rows, past the glass','Find Marcus and his badge. Stay out of the light','Get back to the glass door','Open the glass door','Open the gate with the badge','Walk through the gate'];
 const keys={},hit={};
 let had=[false,false,false];
 const ICONS=[['Badge','',PIC.badge],['Tool','J',PIC.tool],['Shield','K',PIC.shield]];
@@ -5877,7 +5877,7 @@ function travel(b,to,sp,dt){if(clear(b.p,to)&&Math.hypot(to.x-b.p.x,to.z-b.p.z)<
 function hurtMe(b){if(P.inv>0||mode!='play')return;const a=Math.atan2(b.p.x-P.p.x,b.p.z-P.p.z);
  if(P.shield&&Math.abs(wrap(a-P.f))<1.1){sfx.clang();impact(.07);{const p=V(P.p.x+Math.sin(a)*.5,1.25,P.p.z+Math.cos(a)*.5);for(let i=0;i<14;i++){const u=a+(i%2*2-1)*rnd(1,1.8),v=V(Math.sin(u)*3.2,rnd(.5,3.4),Math.cos(u)*3.2);fx(0,{p:p.clone().addScaledVector(v,rnd(.04,.12)),v,t:rnd(.14,.32),w:.012,k:.028,c:[3,3.2,3.4]})}fx(0,{p,t:.07,w:.22,c:[1.6,1.8,2]})}shake=.1;b.st='stun';b.t=2;P.vx=-Math.sin(a)*4;P.vz=-Math.cos(a)*4;return}
  hp=armed?hp-1:0;P.inv=1.1;sfx.hurt();shake=.25;impact(.08);$('hurt').style.opacity=.7;once(hp>0?'Hit_Chest':'Death01',0,1.2,hp>0?.33:9);P.vx=-Math.sin(a)*9;P.vz=-Math.cos(a)*9;b.st='wait';b.t=.9;hud();
- if(hp<=0){falls++;mode='dead';setTimeout(()=>fade(()=>{hp=4;respawn();mode='play';if(!armed)say(D("You're awake! Don't let them touch you. They're slow, so run."));else if(stage<6)say(D('Up! Shield first. When they bounce off, swing.'))}),900)}}
+ if(hp<=0){falls++;mode='dead';setTimeout(()=>fade(()=>{hp=4;respawn();mode='play';if(!armed)say(D("Can you hear me? Get up. Don't let them touch you, just run."));else if(stage<6)say(D('Get up! Block with the shield first, then hit it.'))}),900)}}
 function respawn(){P.p.set(stage<3?0:HX,0,stage<3?-3:-26.4);P.f=yaw=stage<3?Math.PI:Math.PI;P.vx=P.vz=0;P.inv=1;resetBots();hud()}
 function fade(f){$('fade').style.opacity=1;setTimeout(()=>{f();$('fade').style.opacity=0},700)}
 function reach(x,z,a,max){const dx=Math.sin(a),dz=Math.cos(a);let best=max;for(const w of walls){if(!w.on||!w.see||w.h<.9)continue;let lo=0,hi=best;for(const[o,d,p,q]of[[x,dx,w.x0,w.x1],[z,dz,w.z0,w.z1]]){if(Math.abs(d)<1e-6){if(o<p||o>q){hi=-1;break}continue}const s=(p-o)/d,t=(q-o)/d;lo=Math.max(lo,Math.min(s,t));hi=Math.min(hi,Math.max(s,t))}if(lo<=hi)best=lo}return best}
@@ -5939,30 +5939,30 @@ const spare=()=>{if(pieces.has(0))return;takePiece(0);give(keyMesh(),-.19,.06);s
 const uses=[
  opens(lockers[0],-4.4,9.35,1.15,"Marcus's locker",Me('A photo of Marcus and Dana, laughing. "First week!"')),
  opens(lockers[1],-3.74,9.35,1.15,"Dana's locker",Me('Sticky notes. "Buy milk." "Call Mom." "Who ordered more robots?"')),
- opens(lockers[2],-3.08,9.35,1.15,'my locker',Me('My badge clip. Empty. I left it in the office.')),
+ opens(lockers[2],-3.08,9.35,1.15,'my locker',Me("My badge isn't here. I must have left it on my desk.")),
  {x:-2.42,z:9.35,r:1.15,t:()=>(lockers[3].on?'Close':'Open')+" the visitor's locker",f:()=>{known.add('hale');swing(lockers[3],[['Letter','"We can save money on the night checks. We should talk tonight. R. Hale."']])()}},
  opens(micro,.1,9.3,1.2,'the microwave',Me('A burrito, still frozen. The clock stopped at 2:11.')),
  {x:1.75,z:9.3,r:1.1,t:'Try the coffee machine',f:()=>{tone(90,.7,'sawtooth',.08,60);say(Me('No power. The servers get all of it.'))}},
  {x:-4.25,z:5.6,r:1.35,t:()=>cushion.on?'Put the cushion back':'Lift the cushion',f:swing(cushion,Me('Crumbs. So many crumbs.'))},
  {x:4.9,z:5,r:1.2,t:'Read the poster',f:()=>say(Me('"Meet the new cleaners." Someone drew a mustache on it.'))},
  {x:-5.2,z:-.9,r:1.5,t:'Sign in',f:()=>say([['Staff tablet','Account disabled, 2:09 a.m.'],...Me("Guess I'm fired.")])},
- {x:-8,z:-74,r:1.5,t:'Read the tablet',f:()=>say([['Fire system, 2:14 a.m.','Gas released. No fire detected.'],...Me("So that's what got them.")])},
- {x:-4.2,z:3,r:1.7,t:'Look at screen',f:()=>say([...Me("Why is so much traffic going out?"),...D("That spike is the model leaving.")])},
+ {x:-8,z:-74,r:1.5,t:'Read the tablet',f:()=>say([['Fire system, 2:10 a.m.','Gas released. No fire detected.'],...Me("There was no fire. It did this on purpose.")])},
+ {x:-4.2,z:3,r:1.7,t:'Look at screen',f:()=>say([...Me("Why is so much traffic going out?"),...D("That's the AI. It's sending itself somewhere else.")])},
  {x:3.6,z:2.2,r:1.4,t:'Try the machine',f:()=>say([['Vending machine','Offline.'],...Me('Not even snacks.')])},
  {x:2.4,z:6.4,r:1.6,t:'Check the mug',f:()=>say(Me("Still warm. Short nap."))},
- {x:20.8,z:-9.6,r:1.7,t:'Look',f:()=>say(Me(known.has('hale')?"It's Mr. Hale, the visitor. His badge is gone.":"He isn't moving. His badge is gone.","The gate never opened for him."))},
+ {x:20.8,z:-9.6,r:1.7,t:'Look',f:()=>say(Me(known.has('hale')?"It's Mr. Hale, the visitor. He's dead.":"He's dead. His badge says visitor.","Visitor badges don't open the gate. He couldn't get out."))},
  {x:22.9,z:-5.2,r:3.7,t:()=>stage>6?null:'Use the badge reader',f:useReader},
  {x:0,z:.1,r:1.6,t:()=>napW.on?'Open the door':null,f:napOpen},
- {x:0,z:-22,r:2.3,t:()=>doorW.on?'Open door':null,f:()=>{if(!badge)say([['Door','Badge required.'],...Me("Locked. The rows go on forever.")]);else if(stage<5)say(Me("Not with that thing behind me."));else{doorW.on=false;lamp.material.color.set(0x54e0a0).multiplyScalar(2);lampH.material.color.set(0x54e0a0);sfx.door();if(stage<6)setStage(6)}}},
+ {x:0,z:-22,r:2.3,t:()=>doorW.on?'Open door':null,f:()=>{if(!badge)say([['Door','Badge required.'],...Me("I need a badge for this one too.")]);else if(stage<5)say(Me("Not with that robot right behind me."));else{doorW.on=false;lamp.material.color.set(0x54e0a0).multiplyScalar(2);lampH.material.color.set(0x54e0a0);sfx.door();if(stage<6)setStage(6)}}},
  {x:HX,z:-19,r:2,t:()=>hatches[0].on?'Crawl in':'Open the hatch',f:()=>!hatches[0].on?hatch(0):crawl(-19.6,Math.PI)},
- {x:HX,z:-25,r:2,t:()=>hatches[1].on?'Crawl in':'Open the hatch',f:()=>!hatches[1].on?hatch(1):badge&&!armed?say(Me('Marcus had a toolkit. I need it.')):crawl(-24.4,0)},
+ {x:HX,z:-25,r:2,t:()=>hatches[1].on?'Crawl in':'Open the hatch',f:()=>!hatches[1].on?hatch(1):badge&&!armed?say(Me("Marcus's toolbox is right there. I should take something to defend myself.")):crawl(-24.4,0)},
  {x:BX+.4,z:BZ,r:2.2,t:()=>badge?null:'Search',f:()=>{badge=true;hud();give(badgeMesh(),-.19,.08);
-   say([['',"You got Marcus Webb's badge."],['Voice memo',"2:14 a.m. Fire alarm, but there's no fire. The doors won't open."]])}},
+   say([['',"You got Marcus Webb's badge."],['Voice memo, 2:10 a.m.',"The fire alarm's going, but I don't see any fire. And the doors won't open."],...Me("Dana, I found Marcus. He didn't make it."),...D("Oh no. We started here the same week.")])}},
  {x:kit.position.x,z:kit.position.z,r:1.9,t:()=>badge&&!armed?'Open toolkit':null,f:()=>{armed=true;kit.children[0].material=dark;const g=new T.Group();const t=toolMesh();t.scale.setScalar(.72);t.position.set(-.19,-.1,0);const s=shieldMesh();s.scale.setScalar(.8);s.position.set(.27,.29,0);s.rotation.y=Math.PI;g.add(t,s);s.rotation.y=0;give(g,0,0);setStage(4);hp=4;hud();
-   say([['','You got a cable tool, and a rack panel for a shield.'],['',touch?'Swing attacks. Hold Shield to block. Target locks on.':'Click or J: swing. K or right click: block. Q: lock on.'],...D("I'm sorry about Marcus. His badge opens the glass door. Come back.")])}}
+   say([['','You got a sledgehammer, and a rack door for a shield.'],['',touch?'Swing attacks. Hold Shield to block. Target locks on.':'Click or J: swing. K or right click: block. Q: lock on.'],...D("His badge opens the glass door. Come back that way.")])}}
 ];
 function useReader(){if(badge){readerLight(true);say([['Badge reader','Marcus Webb. Access granted.'],...Me('Thanks, Marcus.')],()=>{setStage(7);sfx.door();gateW.on=false});return}
- say(readerTried?[['Badge reader','No badge.']]:[['Badge reader','No badge.'],...Me("Locked. And there's a man lying right next to it."),...D("You need a badge. Marcus took his into the rows and never came back.","The glass door is sealed, but one of the floor hatches on the left should open. Crawl under.")],()=>{readerTried=true;if(stage<2)setStage(2)})}
+ say(readerTried?[['Badge reader','No badge.']]:[['Badge reader','No badge.'],...Me("It's locked, and I don't have my badge."),...D("Marcus had his on him. He was working in the server rows when the alarm went off.","The glass door needs a badge too. Try the floor hatches on the left. You can crawl under it.")],()=>{readerTried=true;if(stage<2)setStage(2)})}
 function crawl(z,f){mode='crawl';P.p.set(HX,-1.1,z);yaw=f;pitch=0;P.f=f;lock=null;tone(200,.2,'triangle',.1,90)}
 
 /* ---------- odd things you pick up: 0 a key, 1 a screwdriver ---------- */
@@ -6032,7 +6032,7 @@ let sayT=0,stepT=0;
 function step(dt){if(freeze>0){freeze-=dt;dt*=.08}time+=dt;
  if(mode=='talk'){if((hit.KeyE||hit.Space||hit.Enter)&&!(touch&&time-openedAt<.4))next();else if(shown<full.length&&(sayT-=dt)<0){sayT=.022;shown++;$('text').textContent=full.slice(0,shown);if(shown%3==0)sfx.blip()}}
  else if(mode=='play')play(dt);
- else if(mode=='wake'){P.wt-=dt;if(P.sit){if(P.wt<0)say([['Radio','...hello? Anyone there?'],...Me("...Dana? What time is it?"),...D("You're alive! An AI took over the building. It's copying itself out.","Get to the main hall. Stay away from the cleaners.")],()=>{mode='wake';P.sit=false})}
+ else if(mode=='wake'){P.wt-=dt;if(P.sit){if(P.wt<0)say([['Radio','Hello? Is anyone there?'],...Me("Dana? What time is it?"),...D("Oh, thank God. Nobody else is answering.","The AI took over the building, and it's copying itself out.","Get to the main hall, and stay away from the cleaning robots.")],()=>{mode='wake';P.sit=false})}
   else{if(P.nap>SIT_AT){yaw=turn(yaw,2.6,dt*3);if(H&&!H.one)H.one={n:'Sitting_Exit',t:0,speed:1,to:1.02}}if(P.nap>=UP_AT){mode='play';lookT=1}}}
  else if(mode=='crawl')crawling(dt);
  if(P.nap<UP_AT)P.nap=Math.max(P.nap,Math.min(!P.sit?UP_AT:mode=='talk'&&lines.length<=2?1:0,P.nap+dt*(!P.sit&&P.nap<1?2.5:1)));
@@ -6074,7 +6074,7 @@ function crawling(dt){const[ix,iy]=axes();if(keys.ArrowLeft)yaw+=dt*2;if(keys.Ar
  if(P.moving&&(stepT-=dt*2)<0){stepT=.9;sfx.step()}
  if(!rumbled&&P.p.z<-22){rumbled=true;sfx.rumble();shake=1.4}
  if(P.p.z>-18.7){hatch(0);P.p.set(HX,0,-17.4);P.f=yaw=0;mode='play';pitch=.2}
- if(P.p.z<-25.3){hatch(1);P.p.set(HX,0,-26.5);P.f=yaw=Math.PI;mode='play';pitch=.2;if(stage<3){setStage(3);say(D("The cleaners only see what their light touches. One touch and you're done, but they're slow. Run.","Marcus was working around aisles 6 and 7, about three blocks in."))}}}
+ if(P.p.z<-25.3){hatch(1);P.p.set(HX,0,-26.5);P.f=yaw=Math.PI;mode='play';pitch=.2;if(stage<3){setStage(3);say(D("The robots only see what's in their light, so stay out of it. If one spots you, run. They're slow.","Marcus was working around aisles 6 and 7, about three blocks in."))}}}
 /* ---------- hero model: recorded animations blended by what the player is doing ---------- */
 let H=null;const UP=V(0,1,0),LIFT=.033;
 function soften(geo){const p=geo.attributes.position,n=geo.attributes.normal,m={},o=new Float32Array(p.count*3);for(let i=0;i<p.count;i++)(m[[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(5))]??=[]).push(i);
@@ -6148,7 +6148,7 @@ function camera(dt){shake=calm?0:Math.max(0,shake-dt);const sx=rnd(-1,1)*shake*.
  if(mode=='title'||mode=='end'){const t=time*.05;cam.position.set(Math.sin(t)*7,5.2,-20);cam.lookAt(Math.sin(t)*3,1.2,-60);return}
  if(mode=='crawl'){cam.position.set(HX+sx,-.62+sy,P.p.z);cam.lookAt(HX+Math.sin(yaw),-.66,P.p.z+Math.cos(yaw));return}
  if(cine){cine.t+=dt;const t=clamp(cine.t/2.2,0,1),e=t*t*(3-2*t);cam.position.set(0,1.8+e*4.2,-6+e*4.6);cam.lookAt(0,1.4-e*.4,-22-e*16);if(cine.t>2.5||cine.t>.3&&Object.values(hit).some(Boolean)){cine=null;mode='play';yaw=P.f=Math.PI;lookT=1;
-   say(D("It set off the fire gas out here. Your door was shut. That saved you.","The air's clear now. The way out is the gate, on your right."))}return}
+   say(D("It set off the fire gas. The break room door was shut, that's the only reason you're alive.","The air's safe again. The way out is the gate, on your right."))}return}
  if(lock){yaw=turn(yaw,Math.atan2(lock.p.x-P.p.x,lock.p.z-P.p.z),dt*6);pitch+=(.3-pitch)*dt*4}
  const y=P.p.y+1.35,far=P.hold?3.2:P.nap<UP_AT?cam.aspect>1?2.4:2.9:4.6;let cx,cy,cz;const room=p=>{let d=0;cx=-Math.sin(yaw)*Math.cos(p);cy=Math.sin(p);cz=-Math.cos(yaw)*Math.cos(p);while(d<far&&!inside(P.p.x+cx*(d+.05),y+cy*(d+.05),P.p.z+cz*(d+.05),.17)&&y+cy*d>.25&&!(P.p.z>0&&y+cy*d>3.2))d+=.05;return d};
  let want=0,most=room(pitch);if(most<1.6)for(let u=.12;pitch+u<1.47;u+=.12){const r=room(pitch+u);if(r>most+.1){most=r;want=u}if(r>=1.6)break}
